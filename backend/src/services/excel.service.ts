@@ -1,0 +1,86 @@
+import ExcelJS from "exceljs";
+import { prisma } from "../config/prisma";
+
+/**
+ * TT 3.1: "Oylik va haftalik tabel hisobotlarini ko'rish va Excel (.xlsx)
+ * formatida yuklab olish." va 6-bo'lim: GET /api/v1/admin/reports/export-excel
+ */
+export async function generateMonthlyExcelReport(
+  month: number,
+  year: number
+): Promise<ExcelJS.Buffer> {
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+
+  const users = await prisma.user.findMany({
+    where: { isActive: true },
+    include: {
+      branch: true,
+      attendances: {
+        where: { attendanceDate: { gte: start, lt: end } },
+        orderBy: { attendanceDate: "asc" },
+      },
+    },
+    orderBy: { fullName: "asc" },
+  });
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Attendance Platform";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet(`Tabel ${month}-${year}`);
+
+  sheet.columns = [
+    { header: "Xodim", key: "fullName", width: 25 },
+    { header: "Filial", key: "branch", width: 20 },
+    { header: "Sana", key: "date", width: 14 },
+    { header: "Kelgan vaqti", key: "checkIn", width: 18 },
+    { header: "Ketgan vaqti", key: "checkOut", width: 18 },
+    { header: "Status", key: "status", width: 14 },
+    { header: "Kechikish (daq)", key: "lateMinutes", width: 16 },
+    { header: "Ishlangan (daq)", key: "workedMinutes", width: 16 },
+  ];
+  sheet.getRow(1).font = { bold: true };
+
+  for (const user of users) {
+    if (user.attendances.length === 0) continue;
+    for (const a of user.attendances) {
+      sheet.addRow({
+        fullName: user.fullName,
+        branch: user.branch?.name ?? "-",
+        date: a.attendanceDate.toISOString().slice(0, 10),
+        checkIn: a.checkInTime ? a.checkInTime.toISOString().slice(11, 19) : "-",
+        checkOut: a.checkOutTime ? a.checkOutTime.toISOString().slice(11, 19) : "-",
+        status: a.status,
+        lateMinutes: a.lateMinutes,
+        workedMinutes: a.workedMinutes,
+      });
+    }
+  }
+
+  // Umumiy jamlanma varag'i
+  const summarySheet = workbook.addWorksheet("Jamlanma");
+  summarySheet.columns = [
+    { header: "Xodim", key: "fullName", width: 25 },
+    { header: "Filial", key: "branch", width: 20 },
+    { header: "Jami kechikish (daq)", key: "totalLate", width: 20 },
+    { header: "Jami ishlangan (soat)", key: "totalHours", width: 20 },
+    { header: "Kelmagan kunlar", key: "absentDays", width: 18 },
+  ];
+  summarySheet.getRow(1).font = { bold: true };
+
+  for (const user of users) {
+    const totalLate = user.attendances.reduce((s, a) => s + a.lateMinutes, 0);
+    const totalMinutes = user.attendances.reduce((s, a) => s + a.workedMinutes, 0);
+    const absentDays = user.attendances.filter((a) => a.status === "ABSENT").length;
+    summarySheet.addRow({
+      fullName: user.fullName,
+      branch: user.branch?.name ?? "-",
+      totalLate,
+      totalHours: Math.round((totalMinutes / 60) * 10) / 10,
+      absentDays,
+    });
+  }
+
+  return workbook.xlsx.writeBuffer();
+}

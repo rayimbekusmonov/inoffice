@@ -1,0 +1,63 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import path from "path";
+import { env } from "./config/env";
+import authRoutes from "./routes/auth.routes";
+import attendanceRoutes from "./routes/attendance.routes";
+import adminRoutes from "./routes/admin.routes";
+
+export const app = express();
+
+// Render/Railway kabi hostinglar reverse proxy orqasida ishlaydi -
+// bu sozlama to'g'ri protokol/IP aniqlanishi uchun kerak.
+app.set("trust proxy", 1);
+
+app.use(helmet({ crossOriginResourcePolicy: false }));
+
+// FRONTEND_ORIGIN .env da vergul bilan bir nechta manzil bo'lishi mumkin
+// (masalan: "https://app.example.com,https://admin.example.com")
+const allowedOrigins = env.frontendOrigin.split(",").map((o) => o.trim());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS: ruxsat etilmagan manzil - ${origin}`));
+      }
+    },
+    credentials: true,
+  })
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(morgan(env.nodeEnv === "development" ? "dev" : "combined"));
+
+// Lokal saqlangan selfilarni statik xizmat sifatida berish (dev uchun)
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), "uploads"))
+);
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", time: new Date().toISOString() });
+});
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/attendance", attendanceRoutes);
+app.use("/api/v1/admin", adminRoutes);
+
+// 404
+app.use((req, res) => {
+  res.status(404).json({ message: `Yo'l topilmadi: ${req.method} ${req.originalUrl}` });
+});
+
+// Global xatoliklarni ushlash (masalan Multer xatoligi)
+app.use(
+  (err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(err);
+    res.status(err.status || 500).json({ message: err.message || "Ichki server xatoligi" });
+  }
+);

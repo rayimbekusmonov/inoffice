@@ -1,0 +1,16 @@
+import multer from "multer";
+
+// Selfini xotirada (memory) ushlab turamiz, keyin storage.service orqali
+// lokal diskka yoki S3/MinIO ga yozamiz.
+const storage = multer.memoryStorage();
+
+export const uploadSelfie = multer({
+  storage,
+  limits: { fileSize: 8 * 1024 * 1024 }, // 8MB
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Faqat rasm fayllariga ruxsat berilgan (selfie)"));
+    }
+    cb(null, true);
+  },
+});

@@ -1,0 +1,59 @@
+// Telegram Mini App SDK bilan minimal ishlash uchun yordamchi funksiyalar.
+// TT 4.1: window.Telegram.WebApp.initData orqali autentifikatsiya.
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp: {
+        initData: string;
+        initDataUnsafe: Record<string, unknown>;
+        ready: () => void;
+        expand: () => void;
+        close: () => void;
+        MainButton: {
+          setText: (text: string) => void;
+          show: () => void;
+          hide: () => void;
+          onClick: (cb: () => void) => void;
+        };
+        HapticFeedback?: {
+          notificationOccurred: (type: "success" | "error" | "warning") => void;
+        };
+      };
+    };
+  }
+}
+
+export function getTelegramWebApp() {
+  return typeof window !== "undefined" ? window.Telegram?.WebApp : undefined;
+}
+
+/**
+ * Ishonchli initData ni qaytaradi. Agar ilova brauzerda (Telegram tashqarisida)
+ * ochilgan bo'lsa, dasturchi/test rejimida bo'sh string qaytaradi -
+ * backend PLACEHOLDER token bilan ishlaganda buni ham qabul qiladi (dev only).
+ */
+export function getInitData(): string {
+  const webApp = getTelegramWebApp();
+  if (webApp?.initData) {
+    return webApp.initData;
+  }
+  // Test/dev rejimi uchun soxta initData (backendning dev-placeholder tekshiruvi bilan ishlaydi)
+  return "user=%7B%22id%22%3A100000002%2C%22first_name%22%3A%22Test%22%7D&auth_date=0&hash=devplaceholder";
+}
+
+export function initTelegramApp() {
+  const webApp = getTelegramWebApp();
+  webApp?.ready();
+  webApp?.expand();
+}
+
+export function hapticSuccess() {
+  getTelegramWebApp()?.HapticFeedback?.notificationOccurred("success");
+}
+
+export function hapticError() {
+  getTelegramWebApp()?.HapticFeedback?.notificationOccurred("error");
+}
+
+export {};
