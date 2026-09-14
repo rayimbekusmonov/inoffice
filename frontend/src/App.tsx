@@ -20,7 +20,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminLeaveRequests from "./pages/AdminLeaveRequests";
 import { UserProfile } from "./pages/UserProfile";
 import TeamDirectory from "./pages/TeamDirectory";
-import { LanguageProvider, useLanguage, LanguageSwitcher } from "./i18n/LanguageContext";
+import { LanguageProvider, useLanguage } from "./i18n/LanguageContext";
 import {
   IconHome,
   IconLeave,
@@ -115,11 +115,6 @@ export default function App() {
       <BrowserRouter>
         <TelegramBackButtonManager />
         <div className="min-h-screen pb-20 bg-gray-50 relative">
-          {/* Yuqori o'ng burchakdagi til almashtirgich */}
-          <div className="fixed top-2.5 right-3 z-30">
-            <LanguageSwitcher />
-          </div>
-
           {user.role === "EMPLOYEE" ? (
             <Routes>
               <Route path="/" element={<EmployeeHome />} />

@@ -13,7 +13,7 @@ import {
 import { useLanguage } from "../i18n/LanguageContext";
 
 export function UserProfile() {
-  const { t, language } = useLanguage();
+  const { t, language, setLang } = useLanguage();
   const [profile, setProfile] = useState<UserProfileType | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -412,6 +412,48 @@ export function UserProfile() {
                 ({t("radius")}: {profile.branch.radiusMeters} {t("meters")})
               </span>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Language Settings Card */}
+      <div className="rounded-3xl bg-slate-900/70 border border-slate-800 p-5 shadow-lg backdrop-blur-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-lg border border-indigo-500/20 shrink-0">
+              🌐
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-white">{t("app_language")}</h3>
+              <p className="text-xs text-slate-400">{t("app_language_desc")}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 bg-slate-950/80 p-1.5 rounded-2xl border border-slate-800 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang("uz")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                language === "uz"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <span>🇺🇿</span>
+              <span>O'zbekcha</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("ru")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                language === "ru"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <span>🇷🇺</span>
+              <span>Русский</span>
+            </button>
           </div>
         </div>
       </div>

@@ -134,6 +134,8 @@ export const translations = {
     meters: "metr",
     max_file_size_5mb: "Rasm hajmi 5MB dan oshmasligi kerak",
     full_name_required: "To'liq ism bo'sh bo'lishi mumkin emas",
+    app_language: "Ilova tili",
+    app_language_desc: "Tizim interfeysi tilini tanlang",
 
     // Admin Dashboard & Leaves
     live_monitoring: "Jonli davomat monitoringi",
@@ -320,6 +322,8 @@ export const translations = {
     meters: "метров",
     max_file_size_5mb: "Размер фото не должен превышать 5MB",
     full_name_required: "Полное имя не может быть пустым",
+    app_language: "Язык приложения",
+    app_language_desc: "Выберите язык интерфейса",
 
     // Админ Панель (Admin Dashboard)
     live_monitoring: "Мониторинг посещаемости в реальном времени",
