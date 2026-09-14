@@ -78,17 +78,22 @@ bepul limitdan foydalansangiz pul yechilmaydi).
 
 ---
 
-## 4-QADAM: Backend'ni Railway'ga deploy qilish
+## 4-QADAM: Backend'ni Render'ga deploy qilish
 
-1. [railway.app](https://railway.app) ga GitHub hisobingiz bilan kiring.
-2. **New Project** → **Deploy from GitHub repo** → `attendance-platform` repongizni tanlang.
-3. Railway avtomatik loyihani skanerlaydi. Chiqqan xizmat (service) ustiga bosing →
-   **Settings** bo'limida:
+1. [render.com](https://render.com) ga GitHub hisobingiz bilan kiring.
+2. Dashboard'da **New +** → **Web Service** ni tanlang.
+3. **Build and deploy from a Git repository** → GitHub repongizni (`attendance-platform`) tanlang → **Connect**.
+4. Sozlamalar sahifasida:
+   - **Name**: `attendance-backend` (yoki xohlagan nom)
+   - **Region**: sizga yaqinroq bo'lganini tanlang (masalan Frankfurt)
    - **Root Directory**: `backend`
+   - **Runtime**: `Node`
    - **Build Command**: `npm install && npm run build`
    - **Start Command**: `npx prisma migrate deploy && npm start`
-4. **Variables** bo'limiga o'ting va quyidagi barcha o'zgaruvchilarni qo'shing
-   (`backend/.env.example` faylidagi ro'yxat asosida, o'z qiymatlaringiz bilan):
+   - **Instance Type**: `Free` (boshlash uchun yetarli)
+5. Pastroqda **Environment Variables** bo'limiga o'ting → **Add Environment Variable**
+   tugmasi orqali quyidagilarni birma-bir qo'shing (`backend/.env.example`
+   faylidagi ro'yxat asosida, o'z qiymatlaringiz bilan):
 
    | Nomi | Qiymati |
    |---|---|
@@ -107,16 +112,39 @@ bepul limitdan foydalansangiz pul yechilmaydi).
    | `FRONTEND_ORIGIN` | Hozircha `*` yozing, 5-qadamdan keyin aniq manzilga almashtiramiz |
    | `ABSENT_CRON_EXPRESSION` | `59 23 * * *` |
    | `TELEGRAM_INIT_DATA_MAX_AGE_SECONDS` | `86400` |
+   | `CRON_SECRET` | Tasodifiy uzun matn (masalan `openssl rand -hex 16`) |
 
-5. **Deploy** tugmasini bosing (yoki avtomatik boshlanadi). Loglarda xatolik
-   bo'lmasa, **Settings → Networking → Generate Domain** bosib, backend uchun
-   ochiq https manzil oling — masalan:
+6. Pastda **Health Check Path** maydoniga `/health` yozing (Render shu orqali
+   xizmat tirikligini tekshiradi).
+7. **Create Web Service** tugmasini bosing — deploy avtomatik boshlanadi
+   (birinchi safar 3-5 daqiqa vaqt olishi mumkin).
+8. Deploy tugagach, sahifa yuqorisida sizga berilgan manzil ko'rinadi, masalan:
    ```
-   https://attendance-backend-production.up.railway.app
+   https://attendance-backend.onrender.com
    ```
    Shuni saqlab qo'ying — bu sizning **backend URL**.
-6. Tekshirish: brauzerda `https://<backend-url>/health` ni oching —
+9. Tekshirish: brauzerda `https://<backend-url>/health` ni oching —
    `{"status":"ok",...}` chiqishi kerak.
+
+### ⚠️ Render bepul tarifi haqida muhim eslatma
+
+Render'ning **Free** tarifidagi xizmatlar ~15 daqiqa so'rov kelmasa
+**"uxlab qoladi"** va keyingi so'rovda 30-60 soniya "uyg'onadi". Bu ikkita
+narsaga ta'sir qiladi:
+
+- **Foydalanuvchi tajribasi**: xodim botni ochganda birinchi so'rov biroz
+  sekin (30-60 soniya) javob berishi mumkin — bu normal, ikkinchi urinishda
+  tez ishlaydi.
+- **Kunlik avtomatik ABSENT belgilash (23:59 da)**: agar xizmat shu payt
+  uxlab yotgan bo'lsa, ichki cron ishlamay qolishi mumkin. Buni hal qilish
+  uchun 2 ta variant bor:
+  1. **Tavsiya etiladi**: Render Dashboard'da **New +** → **Cron Job** yarating:
+     - **Command** o'rniga **URL** turini tanlang (yoki "Schedule" turi HTTP so'rov yubora oladigan qilib sozlang)
+     - Aslida eng oson yo'li — tashqi bepul xizmat [cron-job.org](https://cron-job.org) da ro'yxatdan o'tib, har kuni 23:55 da (server sizning kutayotganingizdan oldinroq "uyg'otish" uchun) quyidagi so'rovni yuborishni sozlash:
+       - URL: `https://<backend-url>/api/v1/internal/cron/mark-absent`
+       - Method: `POST`
+       - Header: `x-cron-secret: <yuqorida CRON_SECRET ga qo'ygan qiymatingiz>`
+  2. Yoki Render'da pullik (**Starter**, ~$7/oy) tarifga o'tib, xizmatni doim "uyg'oq" holda ushlab turish (bu holda ichki `node-cron` ham to'liq ishlaydi, tashqi cron shart emas).
 
 ---
 
@@ -139,12 +167,12 @@ bepul limitdan foydalansangiz pul yechilmaydi).
 
 ## 6-QADAM: Backend'ga frontend manzilini bildirish
 
-1. Railway'ga qaytib, backend xizmatingizning **Variables** bo'limida
+1. Render'ga qaytib, backend xizmatingizning **Environment** bo'limida
    `FRONTEND_ORIGIN` ni `*` dan haqiqiy manzilga o'zgartiring:
    ```
    FRONTEND_ORIGIN=https://attendance-platform.vercel.app
    ```
-2. Saqlang — Railway avtomatik qayta deploy qiladi.
+2. **Save Changes** bosing — Render avtomatik qayta deploy qiladi.
 
 ---
 
@@ -210,8 +238,8 @@ bo'limida, ularning Telegram ID'sini so'rab, kiritib qo'yasiz).
 
 ## Muammo chiqsa
 
-- **Railway loglarini tekshiring**: xizmat sahifasida **Deployments** →
-  oxirgi deploy → **View Logs**. Xato matnini menga yuboring.
+- **Render loglarini tekshiring**: xizmat sahifasida **Logs** tabini oching
+  (real-time chiqadi). Xato matnini menga yuboring.
 - **CORS xatosi** chiqsa (brauzer konsolida "blocked by CORS policy"): 6-qadamni tekshiring — `FRONTEND_ORIGIN` aniq to'g'ri yozilganiga (`https://` bilan, oxirida `/` siz) ishonch hosil qiling.
 - **403 "Ruxsat berilmagan"** chiqsa: sizning Telegram ID bazada yo'q degani — 8-qadamni tekshiring.
 

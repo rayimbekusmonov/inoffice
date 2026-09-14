@@ -7,6 +7,7 @@ import { env } from "./config/env";
 import authRoutes from "./routes/auth.routes";
 import attendanceRoutes from "./routes/attendance.routes";
 import adminRoutes from "./routes/admin.routes";
+import internalRoutes from "./routes/internal.routes";
 
 export const app = express();
 
@@ -48,6 +49,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/attendance", attendanceRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/internal", internalRoutes);
 
 // 404
 app.use((req, res) => {

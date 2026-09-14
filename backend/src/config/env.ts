@@ -40,6 +40,11 @@ export const env = {
 
   absentCronExpression: process.env.ABSENT_CRON_EXPRESSION || "59 23 * * *",
 
+  // Render kabi "sleep" qiladigan bepul hostinglarda ichki node-cron ishlamay
+  // qolishi mumkin. Shu sabab tashqaridan (Render Cron Job / cron-job.org)
+  // HTTP orqali chaqirsa bo'ladigan endpoint ham qo'shilgan - shu sirni talab qiladi.
+  cronSecret: process.env.CRON_SECRET || "",
+
   telegramInitDataMaxAgeSeconds: parseInt(
     process.env.TELEGRAM_INIT_DATA_MAX_AGE_SECONDS || "86400",
     10
