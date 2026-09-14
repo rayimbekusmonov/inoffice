@@ -324,6 +324,11 @@ export async function deactivateUser(id: string) {
   return data;
 }
 
+export async function deleteUserPermanently(id: string) {
+  const { data } = await apiClient.delete<{ message: string }>(`/admin/users/${id}/permanent`);
+  return data;
+}
+
 /** Excel hisobotni JWT token bilan yuklab olish */
 export async function downloadExcel(month: number, year: number, customName?: string): Promise<void> {
   const response = await apiClient.get("/admin/reports/export-excel", {

@@ -108,9 +108,13 @@ export async function updateProfile(req: Request, res: Response) {
 export async function getColleagues(req: Request, res: Response) {
   const today = getTodayDateUz();
 
-  // Barcha faol xodimlar
+  // Barcha faol va taklifni qabul qilgan xodimlar (hali ulanmagan takliflar faqat adminga ko'rinadi)
   const users = await prisma.user.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      telegramId: { not: null },
+      inviteToken: null,
+    },
     include: { branch: true },
     orderBy: { fullName: "asc" },
   });

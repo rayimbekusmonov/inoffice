@@ -4,6 +4,7 @@ import {
   Branch,
   createUser,
   deactivateUser,
+  deleteUserPermanently,
   listBranches,
   listUsers,
   updateUser,
@@ -20,6 +21,7 @@ import {
   IconCopy,
   IconSend,
   IconHourglass,
+  IconTrash,
 } from "../components/Icons";
 
 export default function AdminUsers() {
@@ -45,6 +47,7 @@ export default function AdminUsers() {
 
   // Tahrirlash modal state
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [deletingUser, setDeletingUser] = useState<AdminUser | null>(null);
   const [editForm, setEditForm] = useState({
     fullName: "",
     nickname: "",
@@ -163,6 +166,24 @@ export default function AdminUsers() {
       await load();
     } catch {
       alert(t("error_occurred"));
+    }
+  }
+
+  // --- Butunlay o'chirish (Permanent Delete) ---
+  async function handlePermanentDelete() {
+    if (!deletingUser) return;
+    setSubmitting(true);
+    try {
+      await deleteUserPermanently(deletingUser.id);
+      setDeletingUser(null);
+      if (editingUser?.id === deletingUser.id) {
+        setEditingUser(null);
+      }
+      await load();
+    } catch (err: any) {
+      alert(err?.response?.data?.message || t("error_occurred"));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -373,7 +394,7 @@ export default function AdminUsers() {
             </div>
 
             {/* Tugmalar */}
-            <div className="flex gap-2 mt-3">
+            <div className="flex items-center gap-2 mt-3">
               <button
                 onClick={() => openEdit(u)}
                 className="flex-1 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
@@ -384,20 +405,30 @@ export default function AdminUsers() {
               {u.isActive ? (
                 <button
                   onClick={() => handleDeactivate(u)}
-                  className="flex-1 py-2 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 transition-colors flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-xl border border-amber-200 text-amber-700 text-xs font-semibold hover:bg-amber-50 transition-colors flex items-center justify-center gap-1.5"
+                  title={t("btn_deactivate")}
                 >
-                  <IconUserX className="w-3.5 h-3.5 text-red-500" />
+                  <IconUserX className="w-3.5 h-3.5 text-amber-600" />
                   <span>{t("btn_deactivate")}</span>
                 </button>
               ) : (
                 <button
                   onClick={() => handleActivate(u)}
                   className="flex-1 py-2 rounded-xl border border-green-200 text-green-700 text-xs font-semibold hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5"
+                  title={t("btn_activate")}
                 >
                   <IconCheck className="w-3.5 h-3.5 text-green-600" />
                   <span>{t("btn_activate")}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setDeletingUser(u)}
+                className="p-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 active:scale-95 transition-all flex items-center justify-center shrink-0"
+                title={t("btn_delete_permanently")}
+              >
+                <IconTrash className="w-4 h-4 text-red-500" />
+              </button>
             </div>
           </div>
         ))}
@@ -498,6 +529,21 @@ export default function AdminUsers() {
                 {submitting ? t("saving") : t("save")}
               </button>
             </div>
+
+            <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  const toDel = editingUser;
+                  setEditingUser(null);
+                  setDeletingUser(toDel);
+                }}
+                className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1.5 py-1.5 px-2 rounded-lg hover:bg-red-50 transition-colors"
+              >
+                <IconTrash className="w-3.5 h-3.5" />
+                <span>{t("delete_permanently")}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -579,6 +625,42 @@ export default function AdminUsers() {
                   </div>
                 );
               })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Butunlay o'chirish tasdiqlash modali */}
+      {deletingUser && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[120] flex items-end justify-center sm:items-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl animate-slide-up safe-area-bottom pb-8 sm:pb-6">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mx-auto shadow-inner">
+              <IconTrash className="w-6 h-6" />
+            </div>
+            <div className="text-center space-y-1.5">
+              <h3 className="text-base font-bold text-gray-900">{t("delete_user_confirm_title")}</h3>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                <b className="text-gray-900 font-semibold">{deletingUser.fullName}</b> {t("delete_user_confirm_desc")}
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeletingUser(null)}
+                disabled={submitting}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={handlePermanentDelete}
+                disabled={submitting}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors shadow-sm disabled:opacity-60 flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <IconTrash className="w-3.5 h-3.5" />
+                <span>{submitting ? t("deleting") : t("delete_permanently")}</span>
+              </button>
             </div>
           </div>
         </div>

@@ -265,6 +265,12 @@ export const translations = {
     telegram_username_placeholder: "Username (masalan: anvar_dev)",
     invite_link_btn: "Taklif havolasi",
     optional_id_helper: "Agar Telegram ID ma'lum bo'lmasa, uni bo'sh qoldiring. Xodimga taklif havolasi beriladi yoki @username orqali ulanadi.",
+    btn_delete_permanently: "Butunlay o'chirish",
+    delete_user_confirm_title: "Xodimni butunlay o'chirish",
+    delete_user_confirm_desc: "tizimdan butunlay o'chiriladi. Uning barcha davomat va ariza yozuvlari ham tozalanadi. Bu amalni ortga qaytarib bo'lmaydi.",
+    delete_permanently: "Butunlay o'chirish",
+    user_deleted_success: "Xodim tizimdan butunlay o'chirildi",
+    cannot_delete_self: "O'z shaxsiy hisobingizni o'chira olmaysiz",
   },
 
   ru: {
@@ -531,6 +537,12 @@ export const translations = {
     telegram_username_placeholder: "Username (например: anvar_dev)",
     invite_link_btn: "Ссылка-приглашение",
     optional_id_helper: "Если Telegram ID неизвестен, оставьте поле пустым. Сотруднику будет выдана ссылка-приглашение или он подключится по @username.",
+    btn_delete_permanently: "Удалить навсегда",
+    delete_user_confirm_title: "Удаление сотрудника",
+    delete_user_confirm_desc: "будет навсегда удален из системы вместе со всеми записями посещаемости и заявками. Это действие необратимо.",
+    delete_permanently: "Удалить навсегда",
+    user_deleted_success: "Сотрудник навсегда удален из системы",
+    cannot_delete_self: "Вы не можете удалить свой собственный аккаунт",
   },
 };
 

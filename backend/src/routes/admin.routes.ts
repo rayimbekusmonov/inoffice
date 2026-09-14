@@ -10,6 +10,7 @@ import {
   listUsers,
   updateUser,
   deactivateUser,
+  deleteUserPermanently,
   exportExcel,
   listLeaveRequests,
   reviewLeaveRequest,
@@ -29,6 +30,7 @@ router.delete("/branches/:id", deleteBranch);
 router.post("/users", createUser);
 router.get("/users", listUsers);
 router.patch("/users/:id", updateUser);
+router.delete("/users/:id/permanent", deleteUserPermanently);
 router.delete("/users/:id", deactivateUser);
 
 router.get("/reports/export-excel", exportExcel);

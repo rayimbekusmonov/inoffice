@@ -415,6 +415,10 @@ export async function updateUser(req: Request, res: Response) {
 export async function deactivateUser(req: Request, res: Response) {
   const { id } = req.params;
 
+  if (req.query.permanent === "true") {
+    return deleteUserPermanently(req, res);
+  }
+
   const user = await prisma.user.findUnique({ where: { id: BigInt(id) } });
   if (!user) {
     return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
@@ -426,6 +430,44 @@ export async function deactivateUser(req: Request, res: Response) {
   });
 
   return res.status(200).json({ message: "Foydalanuvchi deaktivatsiya qilindi" });
+}
+
+/** DELETE /api/v1/admin/users/:id/permanent - xodimni butunlay o'chirish */
+export async function deleteUserPermanently(req: Request, res: Response) {
+  const { id } = req.params;
+  const targetId = BigInt(id);
+
+  // Administrator o'z hisobini o'chirib yubormasligi uchun tekshiruv
+  if (req.user && BigInt(req.user.userId) === targetId) {
+    return res.status(400).json({ message: "O'z shaxsiy hisobingizni o'chirib yubora olmaysiz" });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!user) {
+    return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
+  }
+
+  // 1. Agar foydalanuvchi boshqa arizalarni review qilgan admin bo'lsa, reviewedBy ni tozalaymiz
+  await prisma.leaveRequest.updateMany({
+    where: { reviewedBy: targetId },
+    data: { reviewedBy: null },
+  });
+
+  // 2. Foydalanuvchining davomat va arizalarini tozalaymiz
+  await prisma.attendance.deleteMany({
+    where: { userId: targetId },
+  });
+
+  await prisma.leaveRequest.deleteMany({
+    where: { userId: targetId },
+  });
+
+  // 3. Foydalanuvchini bazadan butunlay o'chiramiz
+  await prisma.user.delete({
+    where: { id: targetId },
+  });
+
+  return res.status(200).json({ message: "Xodim tizimdan butunlay o'chirildi" });
 }
 
 /** GET /api/v1/admin/reports/export-excel?month=&year= */
