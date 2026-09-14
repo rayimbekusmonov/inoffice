@@ -8,9 +8,10 @@ import {
   listUsers,
   updateUser,
 } from "../api/endpoints";
+import { useLanguage } from "../i18n/LanguageContext";
 
-/** TT 3.1: Xodimlarni qo'shish, tahrirlash, ko'chirish, deaktivatsiya qilish */
 export default function AdminUsers() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -54,7 +55,7 @@ export default function AdminUsers() {
     setAddError(null);
     setAddSuccess(null);
     if (!addForm.telegramId || !addForm.fullName) {
-      setAddError("Telegram ID va F.I.Sh talab qilinadi");
+      setAddError(t("telegram_and_fullname_required"));
       return;
     }
     setSubmitting(true);
@@ -65,11 +66,11 @@ export default function AdminUsers() {
         role: addForm.role,
         branchId: addForm.branchId || undefined,
       });
-      setAddSuccess(`${addForm.fullName} muvaffaqiyatli qo'shildi`);
+      setAddSuccess(`${addForm.fullName} ${t("user_added_success")}`);
       setAddForm({ telegramId: "", fullName: "", branchId: "", role: "EMPLOYEE" });
       await load();
     } catch (err: any) {
-      setAddError(err?.response?.data?.message || "Xatolik yuz berdi");
+      setAddError(err?.response?.data?.message || t("error_occurred"));
     } finally {
       setSubmitting(false);
     }
@@ -93,7 +94,7 @@ export default function AdminUsers() {
     if (!editingUser) return;
     setEditError(null);
     if (!editForm.fullName.trim()) {
-      setEditError("F.I.Sh bo'sh bo'lmasin");
+      setEditError(t("fullname_not_empty"));
       return;
     }
     setSubmitting(true);
@@ -108,7 +109,7 @@ export default function AdminUsers() {
       setEditingUser(null);
       await load();
     } catch (err: any) {
-      setEditError(err?.response?.data?.message || "Saqlashda xatolik");
+      setEditError(err?.response?.data?.message || t("edit_error"));
     } finally {
       setSubmitting(false);
     }
@@ -116,12 +117,12 @@ export default function AdminUsers() {
 
   // --- Deaktivatsiya ---
   async function handleDeactivate(user: AdminUser) {
-    if (!window.confirm(`${user.fullName}ni deaktivatsiya qilmoqchimisiz?`)) return;
+    if (!window.confirm(`${user.fullName} ${t("deactivate_confirm")}`)) return;
     try {
       await deactivateUser(user.id);
       await load();
     } catch {
-      alert("Xatolik yuz berdi");
+      alert(t("error_occurred"));
     }
   }
 
@@ -131,7 +132,7 @@ export default function AdminUsers() {
       await updateUser(user.id, { isActive: true });
       await load();
     } catch {
-      alert("Xatolik yuz berdi");
+      alert(t("error_occurred"));
     }
   }
 
@@ -142,18 +143,18 @@ export default function AdminUsers() {
     return true;
   });
 
-  const roleLabel = (role: string) => (role === "ADMIN" ? "Admin" : "Xodim");
+  const roleLabel = (role: string) => (role === "ADMIN" ? t("administrator") : t("employee"));
 
   return (
     <div className="max-w-lg mx-auto p-4 space-y-5">
-      <h1 className="text-xl font-bold text-gray-800 mt-2">Xodimlar</h1>
+      <h1 className="text-xl font-bold text-gray-800 mt-2">{t("nav_users")}</h1>
 
       {/* Yangi xodim qo'shish */}
       <form
         onSubmit={handleAdd}
-        className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3"
+        className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm"
       >
-        <p className="text-sm font-semibold text-gray-700">Yangi xodim qo'shish</p>
+        <p className="text-sm font-semibold text-gray-700">{t("add_user")}</p>
 
         {addError && (
           <p className="text-red-600 text-sm bg-red-50 rounded-xl px-3 py-2">{addError}</p>
@@ -165,14 +166,14 @@ export default function AdminUsers() {
         <input
           value={addForm.telegramId}
           onChange={(e) => setAddForm((f) => ({ ...f, telegramId: e.target.value }))}
-          placeholder="Telegram ID (masalan: 123456789)"
+          placeholder={t("telegram_id_placeholder")}
           type="number"
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400"
         />
         <input
           value={addForm.fullName}
           onChange={(e) => setAddForm((f) => ({ ...f, fullName: e.target.value }))}
-          placeholder="F.I.Sh (to'liq ismi)"
+          placeholder={t("full_name_input_placeholder")}
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400"
         />
         <select
@@ -180,7 +181,7 @@ export default function AdminUsers() {
           onChange={(e) => setAddForm((f) => ({ ...f, branchId: e.target.value }))}
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
         >
-          <option value="">— Filial tanlang —</option>
+          <option value="">{t("select_branch_option")}</option>
           {branches.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
@@ -192,15 +193,15 @@ export default function AdminUsers() {
           onChange={(e) => setAddForm((f) => ({ ...f, role: e.target.value as any }))}
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
         >
-          <option value="EMPLOYEE">Xodim</option>
-          <option value="ADMIN">Administrator</option>
+          <option value="EMPLOYEE">{t("employee")}</option>
+          <option value="ADMIN">{t("administrator")}</option>
         </select>
         <button
           type="submit"
           disabled={submitting}
           className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm disabled:opacity-60 transition-opacity"
         >
-          {submitting ? "Qo'shilmoqda..." : "Xodim qo'shish"}
+          {submitting ? t("adding") : t("add_user_btn")}
         </button>
       </form>
 
@@ -208,7 +209,7 @@ export default function AdminUsers() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-gray-500">
-            Xodimlar ({filteredUsers.length})
+            {t("users_count")} ({filteredUsers.length})
           </p>
           <div className="flex gap-1 bg-gray-100 rounded-lg p-1 text-xs">
             {(["active", "inactive", "all"] as const).map((f) => (
@@ -221,14 +222,14 @@ export default function AdminUsers() {
                     : "text-gray-500"
                 }`}
               >
-                {f === "active" ? "Faol" : f === "inactive" ? "Nofaol" : "Barchasi"}
+                {f === "active" ? t("active_users") : f === "inactive" ? t("inactive_users") : t("all_users")}
               </button>
             ))}
           </div>
         </div>
 
         {filteredUsers.length === 0 && (
-          <p className="text-gray-400 text-sm text-center py-6">Xodimlar topilmadi</p>
+          <p className="text-gray-400 text-sm text-center py-6">{t("no_users_found")}</p>
         )}
 
         {filteredUsers.map((u) => (
@@ -261,7 +262,7 @@ export default function AdminUsers() {
                     )}
                   </div>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {u.branch?.name ?? "Filial biriktirilmagan"}
+                    {u.branch?.name ?? t("no_branch_assigned")}
                   </p>
                   <p className="text-xs text-gray-300 mt-0.5">ID: {u.telegramId}</p>
                 </div>
@@ -278,7 +279,7 @@ export default function AdminUsers() {
                 </span>
                 {!u.isActive && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-                    Nofaol
+                    {t("inactive_users")}
                   </span>
                 )}
               </div>
@@ -290,21 +291,21 @@ export default function AdminUsers() {
                 onClick={() => openEdit(u)}
                 className="flex-1 py-2 rounded-lg border border-gray-200 text-gray-600 text-xs font-medium hover:bg-gray-50 transition-colors"
               >
-                ✏️ Tahrirlash
+                ✏️ {t("btn_edit")}
               </button>
               {u.isActive ? (
                 <button
                   onClick={() => handleDeactivate(u)}
                   className="flex-1 py-2 rounded-lg border border-red-100 text-red-500 text-xs font-medium hover:bg-red-50 transition-colors"
                 >
-                  🚫 O'chirish
+                  🚫 {t("btn_deactivate")}
                 </button>
               ) : (
                 <button
                   onClick={() => handleActivate(u)}
                   className="flex-1 py-2 rounded-lg border border-green-100 text-green-600 text-xs font-medium hover:bg-green-50 transition-colors"
                 >
-                  ✅ Qayta yoqish
+                  ✅ {t("btn_activate")}
                 </button>
               )}
             </div>
@@ -317,7 +318,7 @@ export default function AdminUsers() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800 text-base">Xodimni tahrirlash</h2>
+              <h2 className="font-bold text-gray-800 text-base">{t("edit_user_title")}</h2>
               <button
                 onClick={() => setEditingUser(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
@@ -332,7 +333,7 @@ export default function AdminUsers() {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">F.I.Sh</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("full_name_label")}</label>
                 <input
                   value={editForm.fullName}
                   onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
@@ -341,7 +342,7 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">Taxallus / Nikneym (@)</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("nickname_label")} (@)</label>
                 <input
                   value={editForm.nickname}
                   onChange={(e) => setEditForm((f) => ({ ...f, nickname: e.target.value }))}
@@ -352,13 +353,13 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">Filial</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("nav_branches")}</label>
                 <select
                   value={editForm.branchId}
                   onChange={(e) => setEditForm((f) => ({ ...f, branchId: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
                 >
-                  <option value="">— Filial biriktirilmagan —</option>
+                  <option value="">{t("no_branch_assigned_option")}</option>
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -368,14 +369,14 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">Lavozim</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("position_label")}</label>
                 <select
                   value={editForm.role}
                   onChange={(e) => setEditForm((f) => ({ ...f, role: e.target.value as any }))}
                   className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
                 >
-                  <option value="EMPLOYEE">Xodim</option>
-                  <option value="ADMIN">Administrator</option>
+                  <option value="EMPLOYEE">{t("employee")}</option>
+                  <option value="ADMIN">{t("administrator")}</option>
                 </select>
               </div>
 
@@ -386,7 +387,7 @@ export default function AdminUsers() {
                   onChange={(e) => setEditForm((f) => ({ ...f, isActive: e.target.checked }))}
                   className="w-4 h-4 accent-blue-600 rounded"
                 />
-                <span className="text-sm font-medium text-gray-700">Faol (tizimga kira oladi)</span>
+                <span className="text-sm font-medium text-gray-700">{t("active_can_login")}</span>
               </label>
             </div>
 
@@ -396,7 +397,7 @@ export default function AdminUsers() {
                 onClick={() => setEditingUser(null)}
                 className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
               >
-                Bekor qilish
+                {t("cancel")}
               </button>
               <button
                 type="button"
@@ -404,7 +405,7 @@ export default function AdminUsers() {
                 disabled={submitting}
                 className="flex-1 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm"
               >
-                {submitting ? "Saqlanmoqda..." : "Saqlash"}
+                {submitting ? t("saving") : t("save")}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { IconSearch, IconMapPin, IconClose, IconCheck } from "./Icons";
+import { useLanguage } from "../i18n/LanguageContext";
 
 interface LocationPickerMapProps {
   latitude: number | null;
@@ -31,6 +32,7 @@ export default function LocationPickerMap({
   radiusMeters,
   onChange,
 }: LocationPickerMapProps) {
+  const { t } = useLanguage();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -219,7 +221,7 @@ export default function LocationPickerMap({
       const finalLat = parseFloat(foundLat.toFixed(6));
       const finalLng = parseFloat(foundLng.toFixed(6));
       onChange(finalLat, finalLng);
-      setPasteSuccess(`Joylashuv aniqlandi: ${finalLat}, ${finalLng}`);
+      setPasteSuccess(`${t("selected_point_label")} ${finalLat}, ${finalLng}`);
       if (mapInstanceRef.current) {
         mapInstanceRef.current.flyTo([finalLat, finalLng], 17, { duration: 1.2 });
       }
@@ -241,7 +243,7 @@ export default function LocationPickerMap({
         setGpsLoading(false);
       },
       () => {
-        alert("GPS joylashuvni aniqlab bo'lmadi. Qurilmada geolokatsiya yoqilganligini tekshiring.");
+        alert(t("gps_error"));
         setGpsLoading(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -260,7 +262,7 @@ export default function LocationPickerMap({
             onFocus={() => {
               if (searchResults.length > 0) setShowResults(true);
             }}
-            placeholder="Manzil yoki mo'ljalni qidiring (masalan: Chilonzor metro)..."
+            placeholder={t("map_search_placeholder")}
             className="w-full pl-9 pr-20 py-2.5 text-xs border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-white shadow-xs"
           />
           <button
@@ -268,7 +270,7 @@ export default function LocationPickerMap({
             disabled={searching}
             className="absolute right-1.5 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-60"
           >
-            {searching ? "..." : "Qidirish"}
+            {searching ? "..." : t("map_search_btn")}
           </button>
         </form>
 
@@ -276,7 +278,7 @@ export default function LocationPickerMap({
         {showResults && searchResults.length > 0 && (
           <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-100 rounded-xl shadow-xl z-[1000] overflow-hidden max-h-48 overflow-y-auto divide-y divide-gray-50">
             <div className="flex justify-between items-center px-3 py-1.5 bg-gray-50 text-[10px] font-bold text-gray-500">
-              <span>Topilgan manzillar</span>
+              <span>{t("found_addresses")}</span>
               <button
                 type="button"
                 onClick={() => setShowResults(false)}
@@ -310,10 +312,10 @@ export default function LocationPickerMap({
         {/* Xarita ustidagi ko'rsatma banneri */}
         <div className="absolute top-2 left-2 right-2 bg-white/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-gray-200/70 text-[11px] text-gray-600 flex items-center justify-between pointer-events-none shadow-xs z-[400]">
           <span className="truncate">
-            👉 <b>Xaritani bosing</b> yoki markerni kerakli bino ustiga sudrang
+            👉 <b>{t("map_hint")}</b>
           </span>
           <span className="text-blue-600 font-bold shrink-0 ml-1">
-            {radiusMeters}m radius
+            {radiusMeters}{t("meter_short")} {t("radius_text")}
           </span>
         </div>
 
@@ -325,29 +327,29 @@ export default function LocationPickerMap({
           className="absolute bottom-3 right-3 bg-white hover:bg-gray-50 text-blue-600 border border-gray-200 p-2.5 rounded-xl shadow-md active:scale-95 transition-all flex items-center gap-1.5 text-xs font-semibold z-[400] disabled:opacity-60"
         >
           <IconMapPin className={`w-4 h-4 text-blue-600 ${gpsLoading ? "animate-bounce" : ""}`} />
-          <span>{gpsLoading ? "Aniqlanmoqda..." : "Joriy GPS"}</span>
+          <span>{gpsLoading ? t("calculating") : t("current_gps_btn")}</span>
         </button>
       </div>
 
       {/* 3. Yandex / Google Maps havolasini yoki koordinatani tezkor tashlash (Smart Paste) */}
       <div className="bg-blue-50/60 border border-blue-100 rounded-xl p-2.5 space-y-1.5">
         <label className="text-[11px] font-semibold text-blue-900 flex items-center justify-between">
-          <span>🔗 Yandex/Google Maps havolasi yoki koordinatani tashlang:</span>
+          <span>🔗 {t("smart_paste_label")}</span>
           {pasteSuccess && (
             <span className="text-green-600 font-bold flex items-center gap-0.5">
-              <IconCheck className="w-3 h-3" /> Aniqlandi
+              <IconCheck className="w-3 h-3" /> {t("smart_paste_detected")}
             </span>
           )}
         </label>
         <input
           value={smartPasteInput}
           onChange={(e) => parseAndApplySmartPaste(e.target.value)}
-          placeholder="Havola (link) yoki 41.311081, 69.240562..."
+          placeholder={t("smart_paste_placeholder")}
           className="w-full border border-blue-200 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
         />
         {latitude !== null && longitude !== null && (
           <p className="text-[10px] text-blue-700 font-medium">
-            📍 Belgilangan nuqta: <b>{latitude.toFixed(6)}, {longitude.toFixed(6)}</b>
+            📍 {t("selected_point_label")} <b>{latitude.toFixed(6)}, {longitude.toFixed(6)}</b>
           </p>
         )}
       </div>

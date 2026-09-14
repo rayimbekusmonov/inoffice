@@ -14,8 +14,10 @@ import {
   IconClose,
 } from "../components/Icons";
 import LocationPickerMap from "../components/LocationPickerMap";
+import { useLanguage } from "../i18n/LanguageContext";
 
 export default function AdminBranches() {
+  const { t } = useLanguage();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [name, setName] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -44,7 +46,7 @@ export default function AdminBranches() {
       const data = await listBranches();
       setBranches(data);
     } catch {
-      setError("Filiallarni yuklab bo'lmadi");
+      setError(t("error_occurred"));
     }
   }
 
@@ -52,39 +54,12 @@ export default function AdminBranches() {
     load();
   }, []);
 
-  function useCurrentLocation(isEdit = false) {
-    setLocLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
-        if (isEdit) {
-          setEditLat(lat);
-          setEditLng(lng);
-        } else {
-          setLatitude(lat);
-          setLongitude(lng);
-        }
-        setLocLoading(false);
-      },
-      () => {
-        if (isEdit) {
-          setEditError("GPS aniqlab bo'lmadi. Ruxsatni tekshiring.");
-        } else {
-          setError("GPS aniqlab bo'lmadi. Ruxsatni tekshiring.");
-        }
-        setLocLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     if (!name || !latitude || !longitude) {
-      setError("Barcha maydonlarni to'ldiring");
+      setError(t("fill_all_fields"));
       return;
     }
     setSubmitting(true);
@@ -95,14 +70,14 @@ export default function AdminBranches() {
         longitude: parseFloat(longitude),
         radiusMeters: parseInt(radius, 10),
       });
-      setSuccess(`"${name}" filiali muvaffaqiyatli qo'shildi`);
+      setSuccess(`"${name}" ${t("branch_added_success")}`);
       setName("");
       setLatitude("");
       setLongitude("");
       setRadius("50");
       await load();
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Xatolik yuz berdi");
+      setError(err?.response?.data?.message || t("error_occurred"));
     } finally {
       setSubmitting(false);
     }
@@ -122,7 +97,7 @@ export default function AdminBranches() {
     if (!editingBranch) return;
     setEditError(null);
     if (!editName || !editLat || !editLng) {
-      setEditError("Barcha maydonlarni to'ldiring");
+      setEditError(t("fill_all_fields"));
       return;
     }
     setSubmitting(true);
@@ -136,7 +111,7 @@ export default function AdminBranches() {
       setEditingBranch(null);
       await load();
     } catch (err: any) {
-      setEditError(err?.response?.data?.message || "Tahrirlashda xatolik");
+      setEditError(err?.response?.data?.message || t("edit_error"));
     } finally {
       setSubmitting(false);
     }
@@ -157,7 +132,7 @@ export default function AdminBranches() {
       setDeletingBranch(null);
       await load();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "O'chirishda xatolik yuz berdi");
+      alert(err?.response?.data?.message || t("error_occurred"));
     } finally {
       setDeleteLoading(false);
     }
@@ -169,12 +144,12 @@ export default function AdminBranches() {
         <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
           <IconBranches className="w-5 h-5" />
         </div>
-        <h1 className="text-xl font-bold text-gray-800">Filiallar</h1>
+        <h1 className="text-xl font-bold text-gray-800">{t("nav_branches")}</h1>
       </div>
 
       {/* Yangi filial qo'shish formasi */}
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm">
-        <p className="text-sm font-semibold text-gray-700">Yangi filial qo'shish</p>
+        <p className="text-sm font-semibold text-gray-700">{t("add_branch")}</p>
 
         {error && <p className="text-red-600 text-sm bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>}
         {success && <p className="text-green-600 text-sm bg-green-50 border border-green-200 rounded-xl px-3 py-2">{success}</p>}
@@ -182,14 +157,14 @@ export default function AdminBranches() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Filial nomi (masalan: Chilonzor filiali)"
+          placeholder={t("branch_name_placeholder")}
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
         />
 
         {/* Interaktiv Xarita & Manzil Qidiruv & Smart Paste */}
         <div className="space-y-1 pt-1">
           <label className="text-xs font-semibold text-gray-700 block">
-            Filial joylashuvini belgilang:
+            {t("set_branch_location")}
           </label>
           <LocationPickerMap
             latitude={latitude ? parseFloat(latitude) : null}
@@ -206,12 +181,12 @@ export default function AdminBranches() {
           <input
             value={radius}
             onChange={(e) => setRadius(e.target.value)}
-            placeholder="Radius"
+            placeholder={t("radius_placeholder")}
             type="number"
             min="10"
             className="w-32 border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
           />
-          <span className="text-gray-500 text-xs">metr radius ruxsat etilgan</span>
+          <span className="text-gray-500 text-xs">{t("radius_meters_allowed")}</span>
         </div>
 
         <button
@@ -219,19 +194,19 @@ export default function AdminBranches() {
           disabled={submitting}
           className="w-full py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm"
         >
-          {submitting ? "Qo'shilmoqda..." : "Filial qo'shish"}
+          {submitting ? t("adding") : t("add_branch_btn")}
         </button>
       </form>
 
       {/* Filiallar ro'yxati */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-gray-600">Mavjud filiallar ({branches.length})</p>
+          <p className="text-sm font-semibold text-gray-600">{t("existing_branches")} ({branches.length})</p>
         </div>
 
         {branches.length === 0 && (
           <p className="text-gray-400 text-sm text-center py-8 bg-white rounded-2xl border border-gray-100">
-            Hali filiallar mavjud emas
+            {t("no_branches_yet")}
           </p>
         )}
 
@@ -247,11 +222,11 @@ export default function AdminBranches() {
               </div>
               <div className="text-right">
                 <span className="text-xs bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-full whitespace-nowrap">
-                  {b.radiusMeters} metr
+                  {b.radiusMeters} {t("meters")}
                 </span>
                 {b.employeeCount !== undefined && (
                   <p className="text-[11px] text-gray-500 mt-1">
-                    {b.employeeCount} ta xodim
+                    {b.employeeCount} {t("branch_employees_count")}
                   </p>
                 )}
               </div>
@@ -263,14 +238,14 @@ export default function AdminBranches() {
                 className="flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors"
               >
                 <IconEdit className="w-3.5 h-3.5" />
-                <span>Tahrirlash</span>
+                <span>{t("btn_edit")}</span>
               </button>
               <button
                 onClick={() => openDelete(b)}
                 className="flex items-center gap-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition-colors"
               >
                 <IconTrash className="w-3.5 h-3.5" />
-                <span>O'chirish</span>
+                <span>{t("btn_deactivate")}</span>
               </button>
             </div>
           </div>
@@ -282,7 +257,7 @@ export default function AdminBranches() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800 text-base">Filialni tahrirlash</h2>
+              <h2 className="font-bold text-gray-800 text-base">{t("edit_branch_title")}</h2>
               <button
                 onClick={() => setEditingBranch(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
@@ -297,7 +272,7 @@ export default function AdminBranches() {
 
             <form onSubmit={handleEditSave} className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">Filial nomi</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("branch_name_label")}</label>
                 <input
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -308,7 +283,7 @@ export default function AdminBranches() {
               {/* Interaktiv Xarita & Manzil Qidiruv & Smart Paste */}
               <div className="space-y-1 pt-1">
                 <label className="text-xs font-semibold text-gray-700 block">
-                  Filial joylashuvini belgilang:
+                  {t("set_branch_location")}
                 </label>
                 <LocationPickerMap
                   latitude={editLat ? parseFloat(editLat) : null}
@@ -322,7 +297,7 @@ export default function AdminBranches() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-500 mb-1 block">Ruxsat radiusi (metr)</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">{t("allowed_radius_label")}</label>
                 <input
                   value={editRadius}
                   onChange={(e) => setEditRadius(e.target.value)}
@@ -338,14 +313,14 @@ export default function AdminBranches() {
                   onClick={() => setEditingBranch(null)}
                   className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                 >
-                  Bekor qilish
+                  {t("cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="flex-1 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm"
                 >
-                  {submitting ? "Saqlanmoqda..." : "Saqlash"}
+                  {submitting ? t("saving") : t("save")}
                 </button>
               </div>
             </form>
@@ -358,7 +333,7 @@ export default function AdminBranches() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800 text-base">Filialni o'chirish</h2>
+              <h2 className="font-bold text-gray-800 text-base">{t("delete_branch_title")}</h2>
               <button
                 onClick={() => setDeletingBranch(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
@@ -368,30 +343,30 @@ export default function AdminBranches() {
             </div>
 
             <p className="text-sm text-gray-600">
-              Haqiqatan ham <b className="text-gray-800">"{deletingBranch.name}"</b> filialini o'chirmoqchimisiz?
+              {t("confirm_delete_branch")} <b className="text-gray-800">"{deletingBranch.name}"</b>
             </p>
 
             {/* Agar filialda xodimlar bo'lsa */}
             {deletingBranch.employeeCount && deletingBranch.employeeCount > 0 ? (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-3">
                 <p className="text-xs font-semibold text-amber-800">
-                  ⚠️ Diqqat: Ushbu filialda {deletingBranch.employeeCount} nafar xodim biriktirilgan!
+                  ⚠️ {t("branch_has_employees_warning")} ({deletingBranch.employeeCount})
                 </p>
                 <div>
                   <label className="text-xs font-medium text-amber-900 mb-1 block">
-                    Xodimlarni qayerga o'tkazmoqchisiz?
+                    {t("transfer_employees_question")}
                   </label>
                   <select
                     value={transferTargetId}
                     onChange={(e) => setTransferTargetId(e.target.value)}
                     className="w-full border border-amber-300 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
                   >
-                    <option value="">— Biriktirmasdan qoldirish (Filialsiz) —</option>
+                    <option value="">{t("leave_unassigned")}</option>
                     {branches
                       .filter((b) => b.id !== deletingBranch.id)
                       .map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} filialiga ko'chirish
+                          {b.name} {t("transfer_to_branch")}
                         </option>
                       ))}
                   </select>
@@ -399,7 +374,7 @@ export default function AdminBranches() {
               </div>
             ) : (
               <p className="text-xs text-gray-500 bg-gray-50 rounded-xl p-3">
-                Ushbu filialda hozirda xodimlar mavjud emas.
+                {t("branch_has_no_employees")}
               </p>
             )}
 
@@ -409,7 +384,7 @@ export default function AdminBranches() {
                 onClick={() => setDeletingBranch(null)}
                 className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
               >
-                Bekor qilish
+                {t("cancel")}
               </button>
               <button
                 type="button"
@@ -417,7 +392,7 @@ export default function AdminBranches() {
                 disabled={deleteLoading}
                 className="flex-1 py-3 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 transition-colors shadow-sm"
               >
-                {deleteLoading ? "O'chirilmoqda..." : "Ha, o'chirilsin"}
+                {deleteLoading ? t("deleting") : t("yes_delete")}
               </button>
             </div>
           </div>
