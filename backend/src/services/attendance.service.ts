@@ -2,6 +2,11 @@ import { prisma } from "../config/prisma";
 import { haversineDistanceMeters } from "../utils/haversine";
 import { saveSelfie } from "./storage.service";
 import { AttendanceStatus } from "@prisma/client";
+import {
+  getTodayDateUz,
+  combineDateWithUzTime,
+  formatUzTime,
+} from "../utils/timezone";
 
 export class CheckInError extends Error {
   status: number;
@@ -9,36 +14,6 @@ export class CheckInError extends Error {
     super(message);
     this.status = status;
   }
-}
-
-/**
- * O'zbekiston vaqti (UTC+5) bo'yicha bugungi kunning boshini UTC da qaytaradi.
- * Masalan: O'zbekiston 23:30 → UTC 18:30 → bugun hisoblanadi (emas ertaga).
- */
-function startOfTodayInTimezone(offsetHours = 5): Date {
-  const now = new Date();
-  // Mahalliy vaqtni UTC offset bilan hisoblash
-  const localMs = now.getTime() + offsetHours * 60 * 60 * 1000;
-  const local = new Date(localMs);
-  // Mahalliy kun boshini UTC ga qaytarish
-  return new Date(
-    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate())
-    - offsetHours * 60 * 60 * 1000
-  );
-}
-
-/** TIME ustunini (1970-01-01 asosli DateTime) bugungi sana bilan birlashtiradi */
-function combineDateWithTimeOfDay(date: Date, timeOfDay: Date): Date {
-  return new Date(
-    Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate(),
-      timeOfDay.getUTCHours(),
-      timeOfDay.getUTCMinutes(),
-      timeOfDay.getUTCSeconds()
-    )
-  );
 }
 
 interface CheckInParams {
@@ -77,15 +52,28 @@ export async function performCheckIn(params: CheckInParams) {
     );
   }
 
-  const today = startOfTodayInTimezone(5);
+  const today = getTodayDateUz();
   const now = new Date();
 
-  // Ish vaqti tugagandan keyin check-in rad etiladi
-  const workEnd = combineDateWithTimeOfDay(today, user.workEndTime);
-  if (now.getTime() > workEnd.getTime()) {
-    const endTimeStr = user.workEndTime.toISOString().slice(11, 16);
+  // Ish vaqti chegaralarini Toshkent vaqti bo'yicha hisoblash
+  const workStart = combineDateWithUzTime(today, user.workStartTime);
+  const workEnd = combineDateWithUzTime(today, user.workEndTime);
+
+  // Ish boshlanishidan 2 soat oldindan ertaga check-in qilishga ruxsat yo'q
+  const earliestCheckIn = new Date(workStart.getTime() - 2 * 60 * 60 * 1000);
+  if (now.getTime() < earliestCheckIn.getTime()) {
+    const startStr = formatUzTime(user.workStartTime);
     throw new CheckInError(
-      `Ish vaqti (${endTimeStr} UTC) tugagan — bugungi davomat uchun check-in imkonsiz`,
+      `Bugungi ish kuni hali boshlanmagan (ish vaqti: ${startStr}). Check-in soat ${formatUzTime(earliestCheckIn)} dan ochiladi`,
+      400
+    );
+  }
+
+  // Ish vaqti tugagandan keyin check-in rad etiladi
+  if (now.getTime() > workEnd.getTime()) {
+    const endTimeStr = formatUzTime(user.workEndTime);
+    throw new CheckInError(
+      `Bugungi ish vaqti (${endTimeStr}) tugagan — check-in qilish imkonsiz`,
       400
     );
   }
@@ -105,10 +93,7 @@ export async function performCheckIn(params: CheckInParams) {
     user.id.toString()
   );
 
-  // now allaqachon yuqorida aniqlanilgan
-
   // 4.2 (6): status belgilash
-  const workStart = combineDateWithTimeOfDay(today, user.workStartTime);
   const deadline = new Date(workStart.getTime() + user.gracePeriodMinutes * 60_000);
 
   let status: AttendanceStatus = AttendanceStatus.ON_TIME;
@@ -156,7 +141,7 @@ export async function performCheckOut(userId: bigint) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new CheckInError("Foydalanuvchi topilmadi", 404);
 
-  const today = startOfTodayUTC();
+  const today = getTodayDateUz();
   const attendance = await prisma.attendance.findUnique({
     where: { uq_user_attendance_date: { userId, attendanceDate: today } },
   });
@@ -175,13 +160,12 @@ export async function performCheckOut(userId: bigint) {
   );
 
   // 4.3: agar ish vaqti tugashidan oldin ketsa -> EARLY_LEAVE
-  const workEnd = combineDateWithTimeOfDay(today, user.workEndTime);
+  const workEnd = combineDateWithUzTime(today, user.workEndTime);
   let status = attendance.status;
   if (now.getTime() < workEnd.getTime() && status !== AttendanceStatus.LATE) {
     status = AttendanceStatus.EARLY_LEAVE;
   } else if (now.getTime() < workEnd.getTime() && status === AttendanceStatus.LATE) {
-    // Ham kech kelgan, ham erta ketgan holat - LATE statusini saqlab qolamiz,
-    // lekin bu holatni admin hisobotida late_minutes orqali ko'rish mumkin.
+    // Ham kech kelgan, ham erta ketgan holat - LATE statusini saqlab qolamiz
     status = AttendanceStatus.LATE;
   }
 

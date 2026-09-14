@@ -1,11 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { generateMonthlyExcelReport } from "../services/excel.service";
-
-function startOfTodayUTC(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
+import { getTodayDateUz } from "../utils/timezone";
 
 /** Telegram Bot orqali xodimga DM yuborish */
 async function sendTelegramMessage(telegramId: string, text: string): Promise<void> {
@@ -24,7 +20,7 @@ async function sendTelegramMessage(telegramId: string, text: string): Promise<vo
 
 /** GET /api/v1/admin/dashboard/today */
 export async function dashboardToday(req: Request, res: Response) {
-  const today = startOfTodayUTC();
+  const today = getTodayDateUz();
 
   const total = await prisma.user.count({ where: { isActive: true, role: "EMPLOYEE" } });
   const attendancesToday = await prisma.attendance.findMany({

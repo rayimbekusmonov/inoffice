@@ -1,11 +1,7 @@
 import cron from "node-cron";
 import { prisma } from "../config/prisma";
 import { env } from "../config/env";
-
-function startOfTodayUTC(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
+import { getTodayDateUz } from "../utils/timezone";
 
 /**
  * TT 4.4: Avtomatik hisob-kitob (Cron Job)
@@ -14,7 +10,7 @@ function startOfTodayUTC(): Date {
  * xodimlarga avtomatik ravishda ABSENT (Kelmadi) yozuvi ochiladi.
  */
 export async function markAbsentEmployees() {
-  const today = startOfTodayUTC();
+  const today = getTodayDateUz();
 
   const activeEmployees = await prisma.user.findMany({
     where: { isActive: true, role: "EMPLOYEE" },
