@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { getDashboardToday, downloadExcel } from "../api/endpoints";
 
 const now = new Date();
+const MONTHS = [
+  "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
+  "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
+];
 
 /** TT 7-bo'lim: "Admin interfeysi: Tezkor statistika vidjetlari... Excel hisobotni bir bosishda yuklab olish" */
 export default function AdminDashboard() {
@@ -11,8 +15,26 @@ export default function AdminDashboard() {
     late: number;
     absent: number;
   } | null>(null);
+
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  // Excel sozlamalari
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const [fileName, setFileName] = useState(
+    `davomat_${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, "0")}`
+  );
+
+  // Oy yoki yil o'zgarsa fayl nomini yangilash
+  function handleMonthChange(month: number) {
+    setSelectedMonth(month);
+    setFileName(`davomat_${selectedYear}_${String(month).padStart(2, "0")}`);
+  }
+  function handleYearChange(year: number) {
+    setSelectedYear(year);
+    setFileName(`davomat_${year}_${String(selectedMonth).padStart(2, "0")}`);
+  }
 
   useEffect(() => {
     getDashboardToday().then(setStats).catch(() => {});
@@ -22,13 +44,16 @@ export default function AdminDashboard() {
     setDownloading(true);
     setDownloadError(null);
     try {
-      await downloadExcel(now.getMonth() + 1, now.getFullYear());
+      const customName = fileName.trim() || `davomat_${selectedYear}_${selectedMonth}`;
+      await downloadExcel(selectedMonth, selectedYear, customName);
     } catch {
       setDownloadError("Yuklab olishda xatolik yuz berdi. Qayta urinib ko'ring.");
     } finally {
       setDownloading(false);
     }
   }
+
+  const years = [now.getFullYear() - 1, now.getFullYear()];
 
   return (
     <div className="max-w-lg mx-auto p-4 space-y-5">
@@ -41,11 +66,47 @@ export default function AdminDashboard() {
         <StatBox label="Kelmagan" value={stats?.absent} color="bg-red-500" />
       </div>
 
+      {/* Excel hisoboti */}
       <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3">
-        <p className="text-sm font-semibold text-gray-700">Hisobot</p>
+        <p className="text-sm font-semibold text-gray-700">📊 Excel hisoboti</p>
+
+        {/* Oy va yil tanlash */}
+        <div className="flex gap-2">
+          <select
+            value={selectedMonth}
+            onChange={(e) => handleMonthChange(Number(e.target.value))}
+            className="flex-1 border border-gray-200 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-blue-400"
+          >
+            {MONTHS.map((m, i) => (
+              <option key={i + 1} value={i + 1}>{m}</option>
+            ))}
+          </select>
+          <select
+            value={selectedYear}
+            onChange={(e) => handleYearChange(Number(e.target.value))}
+            className="w-24 border border-gray-200 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-blue-400"
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Fayl nomi */}
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Fayl nomi (.xlsx qo'shiladi)</label>
+          <input
+            value={fileName}
+            onChange={(e) => setFileName(e.target.value)}
+            placeholder="Fayl nomi"
+            className="w-full border border-gray-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-400"
+          />
+        </div>
+
         {downloadError && (
           <p className="text-red-500 text-xs">{downloadError}</p>
         )}
+
         <button
           id="excel-download-btn"
           onClick={handleExcelDownload}
@@ -58,7 +119,7 @@ export default function AdminDashboard() {
               Yuklanmoqda...
             </>
           ) : (
-            <>📊 Excel hisobotni yuklab olish (shu oy)</>
+            <>⬇️ Yuklab olish — {MONTHS[selectedMonth - 1]} {selectedYear}</>
           )}
         </button>
       </div>

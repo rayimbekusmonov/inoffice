@@ -158,21 +158,23 @@ export async function deactivateUser(id: string) {
 }
 
 /** Excel hisobotni JWT token bilan yuklab olish */
-export async function downloadExcel(month: number, year: number): Promise<void> {
+export async function downloadExcel(month: number, year: number, customName?: string): Promise<void> {
   const response = await apiClient.get("/admin/reports/export-excel", {
     params: { month, year },
     responseType: "blob",
   });
 
+  const safeName = (customName || `tabel_${year}_${month}`).replace(/[^a-zA-Z0-9_\-а-яёА-ЯЁa-zA-Zа-яА-Я ]/g, "_");
   const url = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement("a");
   link.href = url;
-  link.setAttribute("download", `tabel_${year}_${month}.xlsx`);
+  link.setAttribute("download", `${safeName}.xlsx`);
   document.body.appendChild(link);
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
 }
+
 
 export interface LeaveRequestAdmin {
   id: string;

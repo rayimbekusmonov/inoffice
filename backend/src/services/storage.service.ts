@@ -18,10 +18,15 @@ let s3Client: S3Client | null = null;
 function getS3Client(): S3Client {
   if (s3Client) return s3Client;
 
+  // Cloudflare R2 uchun region "auto" bo'lishi kerak, lekin
+  // @aws-sdk/client-s3 ba'zi versiyalarda noodatiy region nomlarini rad etadi.
+  // Endpoint berilganda (R2/MinIO) region ni doim "auto" ga qaytaramiz.
+  const region = env.s3.endpoint ? "auto" : (env.s3.region || "us-east-1");
+
   s3Client = new S3Client({
-    region: env.s3.region,
-    endpoint: env.s3.endpoint || undefined, // R2/MinIO uchun kerak, AWS uchun bo'sh qoldiring
-    forcePathStyle: !!env.s3.endpoint, // MinIO/R2 uchun odatda path-style kerak
+    region,
+    endpoint: env.s3.endpoint || undefined,
+    forcePathStyle: !!env.s3.endpoint,
     credentials: {
       accessKeyId: env.s3.accessKey,
       secretAccessKey: env.s3.secretKey,
@@ -29,6 +34,7 @@ function getS3Client(): S3Client {
   });
   return s3Client;
 }
+
 
 export async function saveSelfie(
   buffer: Buffer,
