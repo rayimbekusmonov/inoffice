@@ -141,6 +141,30 @@ export default function AdminLeaveRequests() {
                 </div>
               )}
 
+              {/* Biriktirilgan tibbiy hujjat / spravka */}
+              {r.documentUrl && (
+                <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-xl shrink-0">📄</span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-blue-900 truncate">
+                        {r.requestType === "SICK" ? "Tibbiy ma'lumotnoma (095 / spravka)" : "Biriktirilgan hujjat"}
+                      </p>
+                      <p className="text-[10px] text-blue-600">Xodim tomonidan ilova qilingan</p>
+                    </div>
+                  </div>
+                  <a
+                    href={r.documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 shadow-xs shrink-0 flex items-center gap-1 transition-colors"
+                  >
+                    <span>Hujjatni ko'rish</span>
+                    <span>↗</span>
+                  </a>
+                </div>
+              )}
+
               {r.rejectionReason && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700">
                   <span className="font-semibold text-red-800 block mb-0.5">Rad etish sababi:</span>

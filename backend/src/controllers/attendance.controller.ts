@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma";
+import { saveDocument } from "../services/storage.service";
 import {
   performCheckIn,
   performCheckOut,
@@ -80,6 +81,20 @@ export async function createLeaveRequest(req: Request, res: Response) {
       .json({ message: "requestType, startDate va endDate talab qilinadi" });
   }
 
+  let documentUrl: string | null = null;
+  if (req.file) {
+    try {
+      documentUrl = await saveDocument(
+        req.file.buffer,
+        req.file.originalname,
+        userId.toString()
+      );
+    } catch (err: any) {
+      console.error("Hujjat yuklashda xatolik:", err);
+      return res.status(500).json({ message: "Hujjatni saqlashda xatolik yuz berdi" });
+    }
+  }
+
   const leave = await prisma.leaveRequest.create({
     data: {
       userId,
@@ -87,12 +102,14 @@ export async function createLeaveRequest(req: Request, res: Response) {
       startDate: new Date(startDate),
       endDate: new Date(endDate),
       reason: reason ?? null,
+      documentUrl,
     },
   });
 
   return res.status(201).json({
     id: leave.id.toString(),
     status: leave.status,
+    documentUrl: leave.documentUrl,
     message: "Ruxsat so'rovi yuborildi",
   });
 }
@@ -112,6 +129,7 @@ export async function myLeaveRequests(req: Request, res: Response) {
       endDate: r.endDate,
       reason: r.reason,
       rejectionReason: r.rejectionReason,
+      documentUrl: r.documentUrl,
       status: r.status,
       createdAt: r.createdAt,
     }))

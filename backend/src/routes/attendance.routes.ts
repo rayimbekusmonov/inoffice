@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authGuard } from "../middleware/auth.middleware";
-import { uploadSelfie } from "../middleware/upload.middleware";
+import { uploadSelfie, uploadLeaveDocument } from "../middleware/upload.middleware";
 import {
   checkIn,
   checkOut,
@@ -23,7 +23,7 @@ router.post("/check-out", checkOut);
 router.get("/my-summary", mySummary);
 
 // Ruxsat so'rovlari (xodim tomonidan)
-router.post("/leave-requests", createLeaveRequest);
+router.post("/leave-requests", uploadLeaveDocument.single("document"), createLeaveRequest);
 router.get("/leave-requests", myLeaveRequests);
 
 export default router;

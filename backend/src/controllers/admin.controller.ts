@@ -413,6 +413,7 @@ export async function listLeaveRequests(req: Request, res: Response) {
       endDate: r.endDate,
       reason: r.reason,
       rejectionReason: r.rejectionReason,
+      documentUrl: r.documentUrl,
       status: r.status,
     }))
   );

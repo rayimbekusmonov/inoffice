@@ -118,6 +118,7 @@ export interface LeaveRequestItem {
   endDate: string;
   reason: string | null;
   rejectionReason?: string | null;
+  documentUrl?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   createdAt: string;
 }
@@ -132,8 +133,22 @@ export async function submitLeaveRequest(payload: {
   startDate: string;
   endDate: string;
   reason?: string;
+  document?: File | Blob | null;
 }) {
-  const { data } = await apiClient.post("/attendance/leave-requests", payload);
+  const form = new FormData();
+  form.append("requestType", payload.requestType);
+  form.append("startDate", payload.startDate);
+  form.append("endDate", payload.endDate);
+  if (payload.reason) {
+    form.append("reason", payload.reason);
+  }
+  if (payload.document) {
+    form.append("document", payload.document);
+  }
+
+  const { data } = await apiClient.post("/attendance/leave-requests", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 }
 
@@ -296,6 +311,7 @@ export interface LeaveRequestAdmin {
   endDate: string;
   reason: string | null;
   rejectionReason?: string | null;
+  documentUrl?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
 }
 

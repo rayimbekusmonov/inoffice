@@ -17,6 +17,7 @@ export default function LeaveRequestPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [myRequests, setMyRequests] = useState<LeaveRequestItem[]>([]);
@@ -44,11 +45,18 @@ export default function LeaveRequestPage() {
     }
     setSubmitting(true);
     try {
-      await submitLeaveRequest({ requestType, startDate, endDate, reason });
+      await submitLeaveRequest({
+        requestType,
+        startDate,
+        endDate,
+        reason,
+        document: documentFile,
+      });
       setSubmitted(true);
       setStartDate("");
       setEndDate("");
       setReason("");
+      setDocumentFile(null);
       await loadRequests();
       setTimeout(() => setSubmitted(false), 4000);
     } catch (err: any) {
@@ -137,6 +145,66 @@ export default function LeaveRequestPage() {
           />
         </div>
 
+        {/* Hujjat / Spravka biriktirish */}
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-xs font-medium text-gray-500">
+              Tibbiy ma'lumotnoma / Hujjat (ixtiyoriy)
+            </label>
+            {requestType === "SICK" && (
+              <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                095-shakl / Spravka
+              </span>
+            )}
+          </div>
+
+          <div className="border border-dashed border-gray-300 rounded-xl p-3 bg-gray-50/50 hover:bg-gray-50 transition-colors">
+            {documentFile ? (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-base">📄</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-gray-800 truncate">{documentFile.name}</p>
+                    <p className="text-[10px] text-gray-400">
+                      {(documentFile.size / 1024).toFixed(0)} KB
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDocumentFile(null)}
+                  className="text-xs text-red-500 hover:text-red-700 font-medium px-2 py-1"
+                >
+                  O'chirish
+                </button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center cursor-pointer py-1">
+                <span className="text-xs text-blue-600 font-medium hover:underline">
+                  📎 Fayl yoki rasm yuklash
+                </span>
+                <span className="text-[10px] text-gray-400 mt-0.5">
+                  JPG, PNG yoki PDF (maksimal 10MB)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setDocumentFile(f);
+                  }}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+          {requestType === "SICK" && (
+            <p className="text-[10px] text-gray-400 mt-1">
+              * Shifokor ma'lumotnomasi birdaniga berilmasa, arizani hozir hujjatsiz ham topshirishingiz mumkin.
+            </p>
+          )}
+        </div>
+
         <button
           type="submit"
           disabled={submitting}
@@ -200,6 +268,21 @@ export default function LeaveRequestPage() {
                     <p className="text-[11px] text-gray-500 bg-gray-50 p-2 rounded-lg">
                       "{r.reason}"
                     </p>
+                  )}
+
+                  {/* Biriktirilgan hujjat */}
+                  {r.documentUrl && (
+                    <div className="pt-0.5">
+                      <a
+                        href={r.documentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/70 hover:bg-blue-100/70 px-2.5 py-1.5 rounded-xl border border-blue-200 transition-colors"
+                      >
+                        <span>📎</span>
+                        <span>Biriktirilgan hujjatni ochish</span>
+                      </a>
+                    </div>
                   )}
 
                   {/* Rad etish sababi */}

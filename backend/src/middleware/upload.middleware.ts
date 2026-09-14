@@ -25,3 +25,16 @@ export const uploadAvatar = multer({
     cb(null, true);
   },
 });
+
+export const uploadLeaveDocument = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (_req, file, cb) => {
+    const isImage = file.mimetype.startsWith("image/");
+    const isPdf = file.mimetype === "application/pdf";
+    if (!isImage && !isPdf) {
+      return cb(new Error("Faqat rasm (JPG, PNG) yoki PDF fayllariga ruxsat berilgan"));
+    }
+    cb(null, true);
+  },
+});

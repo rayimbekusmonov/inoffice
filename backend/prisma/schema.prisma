@@ -121,6 +121,7 @@ model LeaveRequest {
   endDate      DateTime    @map("end_date") @db.Date
   reason       String?
   rejectionReason String?  @map("rejection_reason")
+  documentUrl  String?     @map("document_url") @db.VarChar(500)
 
   status       LeaveStatus @default(PENDING)
   reviewedBy   BigInt?     @map("reviewed_by")
