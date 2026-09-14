@@ -49,6 +49,14 @@ async function main() {
     },
   });
 
+  // PostgreSQL sequence'larini sinxronizatsiya qilish (yangi filial/user qo'shishda ID takrorlanmasligi uchun)
+  await prisma.$executeRawUnsafe(
+    "SELECT setval(pg_get_serial_sequence('\"branches\"', 'id'), COALESCE(MAX(id), 1)) FROM \"branches\";"
+  );
+  await prisma.$executeRawUnsafe(
+    "SELECT setval(pg_get_serial_sequence('\"users\"', 'id'), COALESCE(MAX(id), 1)) FROM \"users\";"
+  );
+
   console.log("✅ Seed muvaffaqiyatli yakunlandi.");
 }
 
