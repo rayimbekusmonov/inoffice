@@ -1,5 +1,21 @@
 import { useEffect, useState } from "react";
-import { getDashboardToday, downloadExcel } from "../api/endpoints";
+import { Link } from "react-router-dom";
+import {
+  getDashboardToday,
+  downloadExcel,
+  DashboardTodayData,
+  TodayAttendanceRecord,
+} from "../api/endpoints";
+import {
+  IconDashboard,
+  IconRefresh,
+  IconSearch,
+  IconClock,
+  IconAlert,
+  IconSun,
+  IconMapPin,
+  IconCheck,
+} from "../components/Icons";
 
 const now = new Date();
 const MONTHS = [
@@ -7,14 +23,11 @@ const MONTHS = [
   "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
 ];
 
-/** TT 7-bo'lim: "Admin interfeysi: Tezkor statistika vidjetlari... Excel hisobotni bir bosishda yuklab olish" */
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<{
-    total: number;
-    present: number;
-    late: number;
-    absent: number;
-  } | null>(null);
+  const [data, setData] = useState<DashboardTodayData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"ALL" | "PRESENT" | "LATE" | "ABSENT" | "LEAVE">("ALL");
 
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -26,7 +39,22 @@ export default function AdminDashboard() {
     `davomat_${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, "0")}`
   );
 
-  // Oy yoki yil o'zgarsa fayl nomini yangilash
+  async function loadData() {
+    setLoading(true);
+    try {
+      const res = await getDashboardToday();
+      setData(res);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
   function handleMonthChange(month: number) {
     setSelectedMonth(month);
     setFileName(`davomat_${selectedYear}_${String(month).padStart(2, "0")}`);
@@ -35,10 +63,6 @@ export default function AdminDashboard() {
     setSelectedYear(year);
     setFileName(`davomat_${year}_${String(selectedMonth).padStart(2, "0")}`);
   }
-
-  useEffect(() => {
-    getDashboardToday().then(setStats).catch(() => {});
-  }, []);
 
   async function handleExcelDownload() {
     setDownloading(true);
@@ -53,29 +77,273 @@ export default function AdminDashboard() {
     }
   }
 
+  // Filtr va qidiruv
+  const records = data?.records || [];
+  const filteredRecords = records.filter((r) => {
+    const matchesSearch =
+      r.fullName.toLowerCase().includes(search.toLowerCase()) ||
+      r.branchName.toLowerCase().includes(search.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    if (activeTab === "PRESENT") return r.checkInTime !== null;
+    if (activeTab === "LATE") return r.status === "LATE";
+    if (activeTab === "ABSENT") return r.status === "ABSENT" || (r.checkInTime === null && r.status !== "ON_LEAVE");
+    if (activeTab === "LEAVE") return r.status === "ON_LEAVE";
+    return true;
+  });
+
+  const total = data?.total || 0;
+  const present = data?.present || 0;
+  const late = data?.late || 0;
+  const absent = data?.absent || 0;
+  const onLeave = data?.onLeave || 0;
+  const pendingLeaves = data?.pendingLeavesCount || 0;
+
+  const attendanceRate = total > 0 ? Math.round((present / total) * 100) : 0;
   const years = [now.getFullYear() - 1, now.getFullYear()];
 
-  return (
-    <div className="max-w-lg mx-auto p-4 space-y-5">
-      <h1 className="text-xl font-bold text-gray-800 mt-2">Bugungi holat</h1>
+  function formatTime(isoString: string | null) {
+    if (!isoString) return "—";
+    const d = new Date(isoString);
+    return d.toLocaleTimeString("uz-UZ", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Tashkent",
+    });
+  }
 
-      <div className="grid grid-cols-2 gap-3">
-        <StatBox label="Jami xodim" value={stats?.total} color="bg-gray-800" />
-        <StatBox label="Kelgan" value={stats?.present} color="bg-green-600" />
-        <StatBox label="Kechikkan" value={stats?.late} color="bg-amber-500" />
-        <StatBox label="Kelmagan" value={stats?.absent} color="bg-red-500" />
+  return (
+    <div className="max-w-lg mx-auto p-4 pb-24 space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between mt-2">
+        <div className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <IconDashboard className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-gray-800 leading-tight">Bugungi holat</h1>
+            <p className="text-xs text-gray-400">
+              {now.toLocaleDateString("uz-UZ", { day: "numeric", month: "long", year: "numeric" })}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={loadData}
+          disabled={loading}
+          className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-xs hover:bg-gray-50 active:scale-95 transition-all disabled:opacity-60"
+        >
+          <IconRefresh className={`w-3.5 h-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
+          <span>Yangilash</span>
+        </button>
+      </div>
+
+      {/* Kutilayotgan ta'til arizalari ogohlantirish banneri */}
+      {pendingLeaves > 0 && (
+        <Link
+          to="/leave-requests"
+          className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3.5 hover:bg-amber-500/15 transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm">
+              {pendingLeaves}
+            </div>
+            <div>
+              <p className="text-xs font-bold text-amber-900">Yangi ruxsat so'rovlari</p>
+              <p className="text-[11px] text-amber-700">{pendingLeaves} ta xodim tasdiq kutyapti</p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-amber-800 bg-white/80 px-2.5 py-1 rounded-lg">
+            Ko'rish →
+          </span>
+        </Link>
+      )}
+
+      {/* Statistika kartalari */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="bg-white border border-gray-100 rounded-2xl p-3.5 shadow-sm">
+          <p className="text-2xl font-black text-gray-800">{total}</p>
+          <p className="text-xs text-gray-400 mt-0.5 font-medium">Jami xodim</p>
+        </div>
+        <div className="bg-green-50/70 border border-green-200/60 rounded-2xl p-3.5 shadow-sm">
+          <p className="text-2xl font-black text-green-700">{present}</p>
+          <p className="text-xs text-green-600 mt-0.5 font-medium">Kelgan</p>
+        </div>
+        <div className="bg-amber-50/70 border border-amber-200/60 rounded-2xl p-3.5 shadow-sm">
+          <p className="text-2xl font-black text-amber-700">{late}</p>
+          <p className="text-xs text-amber-600 mt-0.5 font-medium">Kechikkan</p>
+        </div>
+        <div className="bg-red-50/70 border border-red-200/60 rounded-2xl p-3.5 shadow-sm">
+          <p className="text-2xl font-black text-red-600">{absent}</p>
+          <p className="text-xs text-red-500 mt-0.5 font-medium">Kelmagan</p>
+        </div>
+      </div>
+
+      {/* Davomat ko'rsatkichi progress bar */}
+      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-2">
+        <div className="flex justify-between items-center text-xs font-semibold">
+          <span className="text-gray-700">Davomat ko'rsatkichi: {attendanceRate}%</span>
+          <span className="text-gray-400">{present} / {total} xodim</span>
+        </div>
+        <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+          <div
+            className={`h-2.5 rounded-full transition-all duration-500 ${
+              attendanceRate >= 80 ? "bg-green-500" : attendanceRate >= 50 ? "bg-amber-500" : "bg-red-500"
+            }`}
+            style={{ width: `${attendanceRate}%` }}
+          />
+        </div>
+        {onLeave > 0 && (
+          <p className="text-[11px] text-gray-400 flex items-center gap-1 pt-1">
+            <IconSun className="w-3.5 h-3.5 text-amber-500" />
+            <span>Bugun {onLeave} nafar xodim rasmiy ta'tilda</span>
+          </p>
+        )}
+      </div>
+
+      {/* Jonli monitoring / Real-time feed */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span>Jonli davomat monitoringi</span>
+          </h2>
+          <span className="text-xs text-gray-400">{filteredRecords.length} ta xodim</span>
+        </div>
+
+        {/* Qidiruv */}
+        <div className="relative">
+          <IconSearch className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Xodim yoki filial bo'yicha qidiruv..."
+            className="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50/50"
+          />
+        </div>
+
+        {/* Filter tablari */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button
+            onClick={() => setActiveTab("ALL")}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors ${
+              activeTab === "ALL" ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Barchasi ({records.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("PRESENT")}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors ${
+              activeTab === "PRESENT" ? "bg-green-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Kelganlar ({present})
+          </button>
+          <button
+            onClick={() => setActiveTab("LATE")}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors ${
+              activeTab === "LATE" ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Kechikkanlar ({late})
+          </button>
+          <button
+            onClick={() => setActiveTab("ABSENT")}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors ${
+              activeTab === "ABSENT" ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Kelmaganlar
+          </button>
+          {onLeave > 0 && (
+            <button
+              onClick={() => setActiveTab("LEAVE")}
+              className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors ${
+                activeTab === "LEAVE" ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              Ta'tilda ({onLeave})
+            </button>
+          )}
+        </div>
+
+        {/* Xodimlar ro'yxati */}
+        <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto pr-1">
+          {filteredRecords.length === 0 ? (
+            <p className="text-center text-xs text-gray-400 py-6">Mos keladigan xodimlar topilmadi</p>
+          ) : (
+            filteredRecords.map((r) => (
+              <div key={r.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                    {r.fullName.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-gray-800 truncate">{r.fullName}</p>
+                    <p className="text-[11px] text-gray-400 flex items-center gap-1 truncate">
+                      <IconMapPin className="w-3 h-3 text-gray-400 shrink-0" />
+                      <span>{r.branchName}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  {r.status === "ON_TIME" && (
+                    <div>
+                      <span className="text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-md border border-green-200">
+                        Keldi: {formatTime(r.checkInTime)}
+                      </span>
+                      {r.checkOutTime && (
+                        <p className="text-[10px] text-gray-400 mt-0.5">Ketdi: {formatTime(r.checkOutTime)}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {r.status === "LATE" && (
+                    <div>
+                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                        Kechikdi ({r.lateMinutes} daq)
+                      </span>
+                      <p className="text-[10px] text-gray-400 mt-0.5">Vaqt: {formatTime(r.checkInTime)}</p>
+                    </div>
+                  )}
+
+                  {r.status === "ON_LEAVE" && (
+                    <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200 flex items-center gap-1">
+                      <IconSun className="w-3 h-3" />
+                      <span>Ta'tilda</span>
+                    </span>
+                  )}
+
+                  {r.status === "ABSENT" && (
+                    <span className="text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200">
+                      Kelmadi
+                    </span>
+                  )}
+
+                  {r.status === "PENDING_CHECKIN" && (
+                    <span className="text-[11px] font-medium text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100">
+                      Kutilmoqda
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       {/* Excel hisoboti */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3">
-        <p className="text-sm font-semibold text-gray-700">📊 Excel hisoboti</p>
+      <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm">
+        <p className="text-sm font-semibold text-gray-800">📊 Excel oylik tabel hisoboti</p>
 
-        {/* Oy va yil tanlash */}
         <div className="flex gap-2">
           <select
             value={selectedMonth}
             onChange={(e) => handleMonthChange(Number(e.target.value))}
-            className="flex-1 border border-gray-200 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-blue-400"
+            className="flex-1 border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
           >
             {MONTHS.map((m, i) => (
               <option key={i + 1} value={i + 1}>{m}</option>
@@ -84,7 +352,7 @@ export default function AdminDashboard() {
           <select
             value={selectedYear}
             onChange={(e) => handleYearChange(Number(e.target.value))}
-            className="w-24 border border-gray-200 rounded-xl p-2.5 text-sm bg-white outline-none focus:border-blue-400"
+            className="w-24 border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
           >
             {years.map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -92,46 +360,36 @@ export default function AdminDashboard() {
           </select>
         </div>
 
-        {/* Fayl nomi */}
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">Fayl nomi (.xlsx qo'shiladi)</label>
+          <label className="text-[11px] text-gray-400 mb-1 block">Fayl nomi (.xlsx avtomatik qo'shiladi)</label>
           <input
             value={fileName}
             onChange={(e) => setFileName(e.target.value)}
             placeholder="Fayl nomi"
-            className="w-full border border-gray-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-400"
+            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500"
           />
         </div>
 
         {downloadError && (
-          <p className="text-red-500 text-xs">{downloadError}</p>
+          <p className="text-red-500 text-xs bg-red-50 p-2 rounded-lg">{downloadError}</p>
         )}
 
         <button
           id="excel-download-btn"
           onClick={handleExcelDownload}
           disabled={downloading}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-green-600 text-white font-semibold disabled:opacity-60 transition-opacity"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-sm"
         >
           {downloading ? (
             <>
               <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              Yuklanmoqda...
+              <span>Yuklanmoqda...</span>
             </>
           ) : (
-            <>⬇️ Yuklab olish — {MONTHS[selectedMonth - 1]} {selectedYear}</>
+            <span>Yuklab olish — {MONTHS[selectedMonth - 1]} {selectedYear} (.xlsx)</span>
           )}
         </button>
       </div>
-    </div>
-  );
-}
-
-function StatBox({ label, value, color }: { label: string; value?: number; color: string }) {
-  return (
-    <div className={`rounded-2xl p-4 text-white ${color}`}>
-      <p className="text-3xl font-bold">{value ?? "—"}</p>
-      <p className="text-xs opacity-90 mt-1">{label}</p>
     </div>
   );
 }

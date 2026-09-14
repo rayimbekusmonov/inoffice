@@ -46,6 +46,14 @@ export interface AttendanceDay {
   workedMinutes: number;
 }
 
+export interface ApprovedLeaveToday {
+  id: string;
+  requestType: "SICK" | "VACATION" | "PERSONAL";
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+}
+
 export async function getMySummary(month: number, year: number) {
   const { data } = await apiClient.get<{
     days: AttendanceDay[];
@@ -57,7 +65,24 @@ export async function getMySummary(month: number, year: number) {
       lateDays: number;
       absentDays: number;
     };
+    approvedLeaveToday?: ApprovedLeaveToday | null;
   }>("/attendance/my-summary", { params: { month, year } });
+  return data;
+}
+
+export interface LeaveRequestItem {
+  id: string;
+  requestType: "SICK" | "VACATION" | "PERSONAL";
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+  rejectionReason?: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+}
+
+export async function getMyLeaveRequests() {
+  const { data } = await apiClient.get<LeaveRequestItem[]>("/attendance/leave-requests");
   return data;
 }
 
@@ -71,13 +96,31 @@ export async function submitLeaveRequest(payload: {
   return data;
 }
 
+export interface TodayAttendanceRecord {
+  id: string;
+  fullName: string;
+  phoneNumber: string | null;
+  branchName: string;
+  branchId: string | null;
+  status: string;
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  lateMinutes: number;
+  selfieUrl: string | null;
+}
+
+export interface DashboardTodayData {
+  total: number;
+  present: number;
+  late: number;
+  absent: number;
+  onLeave: number;
+  pendingLeavesCount: number;
+  records: TodayAttendanceRecord[];
+}
+
 export async function getDashboardToday() {
-  const { data } = await apiClient.get<{
-    total: number;
-    present: number;
-    late: number;
-    absent: number;
-  }>("/admin/dashboard/today");
+  const { data } = await apiClient.get<DashboardTodayData>("/admin/dashboard/today");
   return data;
 }
 
@@ -87,6 +130,7 @@ export interface Branch {
   latitude: number;
   longitude: number;
   radiusMeters: number;
+  employeeCount?: number;
 }
 
 export async function listBranches() {
@@ -101,6 +145,27 @@ export async function createBranch(payload: {
   radiusMeters?: number;
 }) {
   const { data } = await apiClient.post("/admin/branches", payload);
+  return data;
+}
+
+export async function updateBranch(
+  id: string,
+  payload: {
+    name?: string;
+    latitude?: number;
+    longitude?: number;
+    radiusMeters?: number;
+  }
+) {
+  const { data } = await apiClient.patch<Branch>(`/admin/branches/${id}`, payload);
+  return data;
+}
+
+export async function deleteBranch(id: string, transferToBranchId?: string) {
+  const { data } = await apiClient.delete<{ message: string; transferredCount: number }>(
+    `/admin/branches/${id}`,
+    { data: { transferToBranchId } }
+  );
   return data;
 }
 
@@ -175,7 +240,6 @@ export async function downloadExcel(month: number, year: number, customName?: st
   window.URL.revokeObjectURL(url);
 }
 
-
 export interface LeaveRequestAdmin {
   id: string;
   employee: string;
@@ -184,6 +248,7 @@ export interface LeaveRequestAdmin {
   startDate: string;
   endDate: string;
   reason: string | null;
+  rejectionReason?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
 }
 
@@ -194,7 +259,14 @@ export async function listLeaveRequestsAdmin(status?: string) {
   return data;
 }
 
-export async function reviewLeaveRequest(id: string, decision: "APPROVED" | "REJECTED") {
-  const { data } = await apiClient.patch(`/admin/leave-requests/${id}`, { decision });
+export async function reviewLeaveRequest(
+  id: string,
+  decision: "APPROVED" | "REJECTED",
+  reason?: string
+) {
+  const { data } = await apiClient.patch(`/admin/leave-requests/${id}`, {
+    decision,
+    reason,
+  });
   return data;
 }

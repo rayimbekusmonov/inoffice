@@ -118,6 +118,7 @@ model LeaveRequest {
   startDate    DateTime    @map("start_date") @db.Date
   endDate      DateTime    @map("end_date") @db.Date
   reason       String?
+  rejectionReason String?  @map("rejection_reason")
 
   status       LeaveStatus @default(PENDING)
   reviewedBy   BigInt?     @map("reviewed_by")

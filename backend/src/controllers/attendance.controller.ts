@@ -111,6 +111,7 @@ export async function myLeaveRequests(req: Request, res: Response) {
       startDate: r.startDate,
       endDate: r.endDate,
       reason: r.reason,
+      rejectionReason: r.rejectionReason,
       status: r.status,
       createdAt: r.createdAt,
     }))

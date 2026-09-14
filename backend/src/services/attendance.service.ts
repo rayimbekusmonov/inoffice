@@ -55,6 +55,22 @@ export async function performCheckIn(params: CheckInParams) {
   const today = getTodayDateUz();
   const now = new Date();
 
+  // Bugun tasdiqlangan ta'tilda/dam olishda bo'lsa check-in qila olmaydi
+  const approvedLeave = await prisma.leaveRequest.findFirst({
+    where: {
+      userId: user.id,
+      status: "APPROVED",
+      startDate: { lte: today },
+      endDate: { gte: today },
+    },
+  });
+  if (approvedLeave) {
+    throw new CheckInError(
+      "Siz bugun rasmiy ta'tildasiz (dam olishdasiz). Bugun davomat qilish talab etilmaydi",
+      400
+    );
+  }
+
   // Ish vaqti chegaralarini Toshkent vaqti bo'yicha hisoblash
   const workStart = combineDateWithUzTime(today, user.workStartTime);
   const workEnd = combineDateWithUzTime(today, user.workEndTime);
@@ -185,13 +201,24 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
   const start = new Date(Date.UTC(year, month - 1, 1));
   const end = new Date(Date.UTC(year, month, 1));
 
-  const records = await prisma.attendance.findMany({
-    where: {
-      userId,
-      attendanceDate: { gte: start, lt: end },
-    },
-    orderBy: { attendanceDate: "asc" },
-  });
+  const today = getTodayDateUz();
+  const [records, approvedLeaveToday] = await Promise.all([
+    prisma.attendance.findMany({
+      where: {
+        userId,
+        attendanceDate: { gte: start, lt: end },
+      },
+      orderBy: { attendanceDate: "asc" },
+    }),
+    prisma.leaveRequest.findFirst({
+      where: {
+        userId,
+        status: "APPROVED",
+        startDate: { lte: today },
+        endDate: { gte: today },
+      },
+    }),
+  ]);
 
   const totalLateMinutes = records.reduce((sum, r) => sum + r.lateMinutes, 0);
   const totalWorkedMinutes = records.reduce((sum, r) => sum + r.workedMinutes, 0);
@@ -220,5 +247,14 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
       lateDays,
       absentDays,
     },
+    approvedLeaveToday: approvedLeaveToday
+      ? {
+          id: approvedLeaveToday.id.toString(),
+          requestType: approvedLeaveToday.requestType,
+          startDate: approvedLeaveToday.startDate,
+          endDate: approvedLeaveToday.endDate,
+          reason: approvedLeaveToday.reason,
+        }
+      : null,
   };
 }

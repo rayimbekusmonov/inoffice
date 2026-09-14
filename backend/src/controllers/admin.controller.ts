@@ -22,16 +22,93 @@ async function sendTelegramMessage(telegramId: string, text: string): Promise<vo
 export async function dashboardToday(req: Request, res: Response) {
   const today = getTodayDateUz();
 
-  const total = await prisma.user.count({ where: { isActive: true, role: "EMPLOYEE" } });
+  // Faol xodimlar ro'yxati
+  const employees = await prisma.user.findMany({
+    where: { isActive: true, role: "EMPLOYEE" },
+    include: { branch: true },
+    orderBy: { fullName: "asc" },
+  });
+
+  const total = employees.length;
+
+  // Bugungi davomat yozuvlari
   const attendancesToday = await prisma.attendance.findMany({
     where: { attendanceDate: today },
   });
+  const attendanceMap = new Map(attendancesToday.map((a) => [a.userId.toString(), a]));
 
-  const present = attendancesToday.filter((a) => a.checkInTime !== null).length;
-  const late = attendancesToday.filter((a) => a.status === "LATE").length;
-  const absent = attendancesToday.filter((a) => a.status === "ABSENT").length;
+  // Bugungi tasdiqlangan ta'tillar
+  const approvedLeavesToday = await prisma.leaveRequest.findMany({
+    where: {
+      status: "APPROVED",
+      startDate: { lte: today },
+      endDate: { gte: today },
+    },
+  });
+  const onLeaveUserIds = new Set(approvedLeavesToday.map((l) => l.userId.toString()));
 
-  return res.status(200).json({ total, present, late, absent });
+  // Kutilayotgan ta'til arizalari soni
+  const pendingLeavesCount = await prisma.leaveRequest.count({
+    where: { status: "PENDING" },
+  });
+
+  let present = 0;
+  let late = 0;
+  let absent = 0;
+  let onLeave = 0;
+
+  const records = employees.map((emp) => {
+    const uid = emp.id.toString();
+    const att = attendanceMap.get(uid);
+    const isOnLeave = onLeaveUserIds.has(uid);
+
+    let status = "PENDING_CHECKIN";
+    let checkInTime: Date | null = null;
+    let checkOutTime: Date | null = null;
+    let lateMinutes = 0;
+    let selfieUrl: string | null = null;
+
+    if (isOnLeave) {
+      status = "ON_LEAVE";
+      onLeave++;
+    } else if (att) {
+      status = att.status;
+      checkInTime = att.checkInTime;
+      checkOutTime = att.checkOutTime;
+      lateMinutes = att.lateMinutes;
+      selfieUrl = att.selfieUrl;
+
+      if (att.checkInTime) {
+        present++;
+        if (att.status === "LATE") late++;
+      } else if (att.status === "ABSENT") {
+        absent++;
+      }
+    }
+
+    return {
+      id: uid,
+      fullName: emp.fullName,
+      phoneNumber: emp.phoneNumber,
+      branchName: emp.branch?.name ?? "Filialsiz",
+      branchId: emp.branchId ? emp.branchId.toString() : null,
+      status,
+      checkInTime,
+      checkOutTime,
+      lateMinutes,
+      selfieUrl,
+    };
+  });
+
+  return res.status(200).json({
+    total,
+    present,
+    late,
+    absent,
+    onLeave,
+    pendingLeavesCount,
+    records,
+  });
 }
 
 /** POST /api/v1/admin/branches */
@@ -61,9 +138,77 @@ export async function createBranch(req: Request, res: Response) {
   });
 }
 
+/** PATCH /api/v1/admin/branches/:id - filialni tahrirlash */
+export async function updateBranch(req: Request, res: Response) {
+  const { id } = req.params;
+  const { name, latitude, longitude, radiusMeters } = req.body;
+
+  const branch = await prisma.branch.update({
+    where: { id: BigInt(id) },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(latitude !== undefined && { latitude: parseFloat(latitude) }),
+      ...(longitude !== undefined && { longitude: parseFloat(longitude) }),
+      ...(radiusMeters !== undefined && { radiusMeters: parseInt(radiusMeters, 10) }),
+    },
+  });
+
+  return res.status(200).json({
+    id: branch.id.toString(),
+    name: branch.name,
+    latitude: branch.latitude,
+    longitude: branch.longitude,
+    radiusMeters: branch.radiusMeters,
+  });
+}
+
+/** DELETE /api/v1/admin/branches/:id - filialni o'chirish */
+export async function deleteBranch(req: Request, res: Response) {
+  const { id } = req.params;
+  const { transferToBranchId } = req.body || {};
+
+  const branchId = BigInt(id);
+
+  let transferredCount = 0;
+  if (transferToBranchId) {
+    const targetBranchId = BigInt(transferToBranchId);
+    const result = await prisma.user.updateMany({
+      where: { branchId },
+      data: { branchId: targetBranchId },
+    });
+    transferredCount = result.count;
+  } else {
+    await prisma.user.updateMany({
+      where: { branchId },
+      data: { branchId: null },
+    });
+  }
+
+  await prisma.attendance.updateMany({
+    where: { branchId },
+    data: { branchId: null },
+  });
+
+  await prisma.branch.delete({
+    where: { id: branchId },
+  });
+
+  return res.status(200).json({
+    message: "Filial muvaffaqiyatli o'chirildi",
+    transferredCount,
+  });
+}
+
 /** GET /api/v1/admin/branches */
 export async function listBranches(_req: Request, res: Response) {
-  const branches = await prisma.branch.findMany({ orderBy: { createdAt: "desc" } });
+  const branches = await prisma.branch.findMany({
+    include: {
+      _count: {
+        select: { users: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
   return res.status(200).json(
     branches.map((b) => ({
       id: b.id.toString(),
@@ -71,6 +216,7 @@ export async function listBranches(_req: Request, res: Response) {
       latitude: b.latitude,
       longitude: b.longitude,
       radiusMeters: b.radiusMeters,
+      employeeCount: b._count.users,
     }))
   );
 }
@@ -256,6 +402,7 @@ export async function listLeaveRequests(req: Request, res: Response) {
       startDate: r.startDate,
       endDate: r.endDate,
       reason: r.reason,
+      rejectionReason: r.rejectionReason,
       status: r.status,
     }))
   );
@@ -264,7 +411,7 @@ export async function listLeaveRequests(req: Request, res: Response) {
 /** PATCH /api/v1/admin/leave-requests/:id - tasdiqlash yoki rad etish */
 export async function reviewLeaveRequest(req: Request, res: Response) {
   const { id } = req.params;
-  const { decision } = req.body; // "APPROVED" | "REJECTED"
+  const { decision, reason } = req.body; // "APPROVED" | "REJECTED"
   const reviewerId = BigInt(req.user!.userId);
 
   if (!["APPROVED", "REJECTED"].includes(decision)) {
@@ -273,7 +420,11 @@ export async function reviewLeaveRequest(req: Request, res: Response) {
 
   const leaveRequest = await prisma.leaveRequest.update({
     where: { id: BigInt(id) },
-    data: { status: decision, reviewedBy: reviewerId },
+    data: {
+      status: decision,
+      reviewedBy: reviewerId,
+      rejectionReason: decision === "REJECTED" ? (reason?.trim() || null) : null,
+    },
     include: { user: true },
   });
 
@@ -287,12 +438,18 @@ export async function reviewLeaveRequest(req: Request, res: Response) {
   const startDate = new Date(leaveRequest.startDate).toLocaleDateString("uz-UZ");
   const endDate = new Date(leaveRequest.endDate).toLocaleDateString("uz-UZ");
 
+  const reasonText = reason && reason.trim() ? `\n\n<b>Rad etish sababi:</b> ${reason.trim()}` : "";
+
   const messageText =
     decision === "APPROVED"
-      ? `✅ <b>So'rovingiz tasdiqlandi!</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nSiz ushbu davrda ishdan bo'sh hisoblanasiz.`
-      : `❌ <b>So'rovingiz rad etildi.</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nBatafsil ma'lumot uchun administratoringizga murojaat qiling.`;
+      ? `✅ <b>So'rovingiz tasdiqlandi!</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nSiz ushbu davrda ishdan bo'sh (ta'tilda) hisoblanasiz.`
+      : `❌ <b>So'rovingiz rad etildi.</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}${reasonText}\n\nBatafsil ma'lumot uchun administratoringizga murojaat qiling.`;
 
   await sendTelegramMessage(leaveRequest.user.telegramId.toString(), messageText);
 
-  return res.status(200).json({ id: leaveRequest.id.toString(), status: leaveRequest.status });
+  return res.status(200).json({
+    id: leaveRequest.id.toString(),
+    status: leaveRequest.status,
+    rejectionReason: leaveRequest.rejectionReason,
+  });
 }

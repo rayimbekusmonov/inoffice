@@ -291,38 +291,38 @@ export default function AdminUsers() {
 
       {/* Tahrirlash modali */}
       {editingUser && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-end justify-center p-0">
-          <div className="bg-white rounded-t-3xl w-full max-w-lg p-5 space-y-4 animate-slide-up">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-gray-800">Xodimni tahrirlash</h2>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+              <h2 className="font-bold text-gray-800 text-base">Xodimni tahrirlash</h2>
               <button
                 onClick={() => setEditingUser(null)}
-                className="text-gray-400 text-xl leading-none"
+                className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {editError && (
-              <p className="text-red-600 text-sm bg-red-50 rounded-xl px-3 py-2">{editError}</p>
+              <p className="text-red-600 text-sm bg-red-50 border border-red-200 rounded-xl px-3 py-2">{editError}</p>
             )}
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">F.I.Sh</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">F.I.Sh</label>
                 <input
                   value={editForm.fullName}
                   onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400"
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Filial</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Filial</label>
                 <select
                   value={editForm.branchId}
                   onChange={(e) => setEditForm((f) => ({ ...f, branchId: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
                 >
                   <option value="">— Filial biriktirilmagan —</option>
                   {branches.map((b) => (
@@ -334,39 +334,41 @@ export default function AdminUsers() {
               </div>
 
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Lavozim</label>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Lavozim</label>
                 <select
                   value={editForm.role}
                   onChange={(e) => setEditForm((f) => ({ ...f, role: e.target.value as any }))}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
                 >
                   <option value="EMPLOYEE">Xodim</option>
                   <option value="ADMIN">Administrator</option>
                 </select>
               </div>
 
-              <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer">
+              <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
                 <input
                   type="checkbox"
                   checked={editForm.isActive}
                   onChange={(e) => setEditForm((f) => ({ ...f, isActive: e.target.checked }))}
-                  className="w-4 h-4 accent-blue-600"
+                  className="w-4 h-4 accent-blue-600 rounded"
                 />
-                <span className="text-sm text-gray-700">Faol (tizimga kira oladi)</span>
+                <span className="text-sm font-medium text-gray-700">Faol (tizimga kira oladi)</span>
               </label>
             </div>
 
-            <div className="flex gap-3 pt-1">
+            <div className="flex gap-3 pt-2">
               <button
+                type="button"
                 onClick={() => setEditingUser(null)}
-                className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600 text-sm font-medium"
+                className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
               >
                 Bekor qilish
               </button>
               <button
+                type="button"
                 onClick={handleEditSave}
                 disabled={submitting}
-                className="flex-1 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-60 transition-opacity"
+                className="flex-1 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm"
               >
                 {submitting ? "Saqlanmoqda..." : "Saqlash"}
               </button>

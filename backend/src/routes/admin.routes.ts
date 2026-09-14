@@ -4,6 +4,8 @@ import {
   dashboardToday,
   createBranch,
   listBranches,
+  updateBranch,
+  deleteBranch,
   createUser,
   listUsers,
   updateUser,
@@ -21,6 +23,8 @@ router.get("/dashboard/today", dashboardToday);
 
 router.post("/branches", createBranch);
 router.get("/branches", listBranches);
+router.patch("/branches/:id", updateBranch);
+router.delete("/branches/:id", deleteBranch);
 
 router.post("/users", createUser);
 router.get("/users", listUsers);

@@ -18,6 +18,13 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminBranches from "./pages/AdminBranches";
 import AdminUsers from "./pages/AdminUsers";
 import AdminLeaveRequests from "./pages/AdminLeaveRequests";
+import {
+  IconHome,
+  IconLeave,
+  IconDashboard,
+  IconBranches,
+  IconUsers,
+} from "./components/Icons";
 
 /** Telegram BackButton ni navigatsiyaga ulash (BrowserRouter ichida bo'lishi kerak) */
 function TelegramBackButtonManager() {
@@ -127,32 +134,42 @@ export default function App() {
 
 function BottomNav({ role }: { role: "ADMIN" | "EMPLOYEE" }) {
   const employeeLinks = [
-    { to: "/", label: "Bosh sahifa", icon: "🏠" },
-    { to: "/leave", label: "Ruxsat", icon: "📝" },
+    { to: "/", label: "Bosh sahifa", Icon: IconHome },
+    { to: "/leave", label: "Ruxsat", Icon: IconLeave },
   ];
   const adminLinks = [
-    { to: "/", label: "Dashboard", icon: "📊" },
-    { to: "/branches", label: "Filiallar", icon: "🏢" },
-    { to: "/users", label: "Xodimlar", icon: "👥" },
-    { to: "/leave-requests", label: "So'rovlar", icon: "📝" },
+    { to: "/", label: "Dashboard", Icon: IconDashboard },
+    { to: "/branches", label: "Filiallar", Icon: IconBranches },
+    { to: "/users", label: "Xodimlar", Icon: IconUsers },
+    { to: "/leave-requests", label: "So'rovlar", Icon: IconLeave },
   ];
   const links = role === "EMPLOYEE" ? employeeLinks : adminLinks;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around py-2 z-50 safe-area-bottom">
-      {links.map((l) => (
+    <nav className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-100 flex justify-around py-2.5 z-40 safe-area-bottom shadow-sm">
+      {links.map(({ to, label, Icon }) => (
         <NavLink
-          key={l.to}
-          to={l.to}
+          key={to}
+          to={to}
           end
           className={({ isActive }) =>
-            `flex flex-col items-center text-xs px-3 py-1 rounded-lg transition-colors ${
-              isActive ? "text-brand-600 font-semibold" : "text-gray-400"
+            `flex flex-col items-center text-[11px] font-medium px-3 py-1 rounded-xl transition-all duration-200 ${
+              isActive
+                ? "text-blue-600 font-semibold scale-105"
+                : "text-gray-400 hover:text-gray-600"
             }`
           }
         >
-          <span className="text-xl mb-0.5">{l.icon}</span>
-          <span>{l.label}</span>
+          {({ isActive }) => (
+            <>
+              <Icon
+                className={`w-5 h-5 mb-1 transition-colors ${
+                  isActive ? "text-blue-600" : "text-gray-400"
+                }`}
+              />
+              <span>{label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
