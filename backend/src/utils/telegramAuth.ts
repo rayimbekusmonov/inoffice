@@ -37,6 +37,7 @@ export function validateTelegramInitData(
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
   if (!hash) {
+    console.warn("[TG AUTH] hash topilmadi. Kelgan initData:", initData.slice(0, 100));
     return null;
   }
   params.delete("hash");
@@ -65,6 +66,13 @@ export function validateTelegramInitData(
     env.nodeEnv !== "production" && env.telegramBotToken.includes("PLACEHOLDER");
 
   if (!isPlaceholderDev && computedHash !== hash) {
+    console.warn(
+      "[TG AUTH] hash mos kelmadi.",
+      "kutilgan:", hash,
+      "hisoblangan:", computedHash,
+      "botTokenUzunligi:", env.telegramBotToken.length,
+      "nodeEnv:", env.nodeEnv
+    );
     return null;
   }
 
@@ -74,7 +82,8 @@ export function validateTelegramInitData(
   if (!isPlaceholderDev) {
     const now = Math.floor(Date.now() / 1000);
     if (authDate && now - authDate > env.telegramInitDataMaxAgeSeconds) {
-      return null; // initData eskirgan
+      console.warn("[TG AUTH] initData eskirgan. authDate:", authDate, "hozir:", now);
+      return null;
     }
   }
 
