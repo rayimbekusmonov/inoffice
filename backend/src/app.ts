@@ -11,6 +11,12 @@ import internalRoutes from "./routes/internal.routes";
 
 export const app = express();
 
+// BigInt ni JSON.stringify qila olmaydi — bu global patch barcha endpointlarga ta'sir qiladi.
+// Har qanday BigInt avtomatik ravishda string ga o'giriladi.
+(BigInt.prototype as any).toJSON = function () {
+  return this.toString();
+};
+
 // Render/Railway kabi hostinglar reverse proxy orqasida ishlaydi -
 // bu sozlama to'g'ri protokol/IP aniqlanishi uchun kerak.
 app.set("trust proxy", 1);

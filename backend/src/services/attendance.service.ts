@@ -196,7 +196,16 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
   return {
     month,
     year,
-    days: records,
+    days: records.map((r) => ({
+      id: r.id.toString(),
+      attendanceDate: r.attendanceDate,
+      checkInTime: r.checkInTime,
+      checkOutTime: r.checkOutTime,
+      status: r.status,
+      lateMinutes: r.lateMinutes,
+      workedMinutes: r.workedMinutes,
+      selfieUrl: r.selfieUrl,
+    })),
     totals: {
       totalLateMinutes,
       totalWorkedMinutes,
