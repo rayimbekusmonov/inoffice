@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getColleagues, ColleagueItem } from "../api/endpoints";
 import { openTelegramLink, openExternalLink } from "../telegram";
+import { useLanguage } from "../i18n/LanguageContext";
 import {
   IconUsers,
   IconSearch,
@@ -12,6 +13,7 @@ import {
 } from "../components/Icons";
 
 export default function TeamDirectory() {
+  const { t } = useLanguage();
   const [colleagues, setColleagues] = useState<ColleagueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -87,8 +89,8 @@ export default function TeamDirectory() {
             <IconUsers className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-800 tracking-tight">Bizning jamoa</h1>
-            <p className="text-xs text-gray-500">Hamkasblar va bugungi holat</p>
+            <h1 className="text-xl font-bold text-gray-800 tracking-tight">{t("team_title")}</h1>
+            <p className="text-xs text-gray-500">{t("team_subtitle")}</p>
           </div>
         </div>
 
@@ -96,7 +98,7 @@ export default function TeamDirectory() {
           onClick={loadData}
           disabled={loading}
           className="p-2 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-100 active:scale-95 transition-all"
-          title="Yangilash"
+          title={t("refresh")}
         >
           <IconRefresh className={`w-4 h-4 ${loading ? "animate-spin text-indigo-600" : ""}`} />
         </button>
@@ -114,7 +116,7 @@ export default function TeamDirectory() {
         >
           <div className="flex items-center justify-center gap-1.5 mb-0.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-semibold text-gray-600">Ofisda</span>
+            <span className="text-[11px] font-semibold text-gray-600">{t("in_office")}</span>
           </div>
           <p className="text-lg font-bold text-emerald-600">{inOfficeCount}</p>
         </div>
@@ -129,7 +131,7 @@ export default function TeamDirectory() {
         >
           <div className="flex items-center justify-center gap-1 mb-0.5">
             <IconSun className="w-3.5 h-3.5 text-purple-600" />
-            <span className="text-[11px] font-semibold text-gray-600">Ta'tilda</span>
+            <span className="text-[11px] font-semibold text-gray-600">{t("on_leave")}</span>
           </div>
           <p className="text-lg font-bold text-purple-600">{onLeaveCount}</p>
         </div>
@@ -144,7 +146,7 @@ export default function TeamDirectory() {
         >
           <div className="flex items-center justify-center gap-1 mb-0.5">
             <span className="text-xs">⚪</span>
-            <span className="text-[11px] font-semibold text-gray-600">Ofisda emas</span>
+            <span className="text-[11px] font-semibold text-gray-600">{t("out_of_office")}</span>
           </div>
           <p className="text-lg font-bold text-gray-600">{outCount}</p>
         </div>
@@ -157,7 +159,7 @@ export default function TeamDirectory() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Ism, taxallus, username yoki filial bo'yicha qidiruv..."
+          placeholder={t("search_team_placeholder")}
           className="w-full bg-white border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs transition-all"
         />
         {search && (
@@ -180,7 +182,7 @@ export default function TeamDirectory() {
               : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
           }`}
         >
-          Barchasi ({total})
+          {t("all")} ({total})
         </button>
         <button
           onClick={() => setFilter("IN_OFFICE")}
@@ -190,7 +192,7 @@ export default function TeamDirectory() {
               : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
           }`}
         >
-          Ofisda ({inOfficeCount})
+          {t("in_office")} ({inOfficeCount})
         </button>
         {onLeaveCount > 0 && (
           <button
@@ -201,7 +203,7 @@ export default function TeamDirectory() {
                 : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
             }`}
           >
-            Ta'tilda ({onLeaveCount})
+            {t("on_leave")} ({onLeaveCount})
           </button>
         )}
         <button
@@ -212,7 +214,7 @@ export default function TeamDirectory() {
               : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
           }`}
         >
-          Ofisda emas ({outCount})
+          {t("out_of_office")} ({outCount})
         </button>
       </div>
 
@@ -220,13 +222,12 @@ export default function TeamDirectory() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 gap-2 text-gray-400">
           <IconRefresh className="w-7 h-7 animate-spin text-indigo-500" />
-          <span className="text-xs">Jamoa a'zolari yuklanmoqda...</span>
+          <span className="text-xs">{t("loading")}</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
           <p className="text-2xl mb-2">🔍</p>
-          <p className="font-semibold text-gray-700 text-sm">Hech kim topilmadi</p>
-          <p className="text-xs text-gray-400 mt-0.5">Qidiruv parametrlarini o'zgartirib ko'ring</p>
+          <p className="font-semibold text-gray-700 text-sm">{t("empty_not_found")}</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -262,10 +263,10 @@ export default function TeamDirectory() {
                     }`}
                     title={
                       c.status === "IN_OFFICE"
-                        ? "Ofisda"
+                        ? t("in_office")
                         : c.status === "ON_LEAVE"
-                        ? "Ta'tilda"
-                        : "Ofisda emas"
+                        ? t("on_leave")
+                        : t("out_of_office")
                     }
                   />
                 </div>
@@ -277,7 +278,7 @@ export default function TeamDirectory() {
                     </p>
                     {c.isSelf && (
                       <span className="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded">
-                        Siz
+                        {t("you")}
                       </span>
                     )}
                     {c.nickname && (
@@ -294,7 +295,7 @@ export default function TeamDirectory() {
                     </span>
                     {c.role === "ADMIN" && (
                       <span className="text-[10px] text-amber-600 font-semibold bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
-                        Admin
+                        {t("admin")}
                       </span>
                     )}
                   </div>
@@ -305,18 +306,18 @@ export default function TeamDirectory() {
               <div className="flex items-center gap-2 shrink-0">
                 {c.status === "IN_OFFICE" && (
                   <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                    Ofisda
+                    {t("in_office")}
                   </span>
                 )}
                 {c.status === "ON_LEAVE" && (
                   <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200 flex items-center gap-1">
                     <IconSun className="w-3 h-3" />
-                    <span>Ta'tilda</span>
+                    <span>{t("on_leave")}</span>
                   </span>
                 )}
                 {c.status === "OUT_OF_OFFICE" && (
                   <span className="text-[11px] font-medium text-gray-500 bg-gray-50 px-2.5 py-1 rounded-full border border-gray-200">
-                    Ofisda emas
+                    {t("out_of_office")}
                   </span>
                 )}
 
@@ -326,7 +327,7 @@ export default function TeamDirectory() {
                     type="button"
                     onClick={(e) => handleOpenTelegram(c, e)}
                     className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-600 flex items-center justify-center transition-all shadow-xs"
-                    title="Telegramda yozish"
+                    title={t("write_in_telegram")}
                   >
                     💬
                   </button>
@@ -388,22 +389,22 @@ export default function TeamDirectory() {
 
             {/* Status Card */}
             <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between">
-              <span className="text-xs text-gray-500 font-medium">Bugungi holati:</span>
+              <span className="text-xs text-gray-500 font-medium">{t("today_status_colon")}</span>
               {selectedColleague.status === "IN_OFFICE" && (
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-full flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Ofisda
+                  {t("in_office")}
                 </span>
               )}
               {selectedColleague.status === "ON_LEAVE" && (
                 <span className="text-xs font-bold text-purple-700 bg-purple-100/70 px-2.5 py-1 rounded-full flex items-center gap-1.5">
                   <IconSun className="w-3.5 h-3.5" />
-                  Ta'tilda
+                  {t("on_leave")}
                 </span>
               )}
               {selectedColleague.status === "OUT_OF_OFFICE" && (
                 <span className="text-xs font-medium text-gray-600 bg-gray-200/70 px-2.5 py-1 rounded-full">
-                  Ofisda emas
+                  {t("out_of_office")}
                 </span>
               )}
             </div>
@@ -417,7 +418,7 @@ export default function TeamDirectory() {
                 className="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-[0.99] text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-sky-500/20 transition-all text-sm"
               >
                 <span className="text-lg">💬</span>
-                <span>Telegram orqali bog'lanish</span>
+                <span>{t("connect_telegram")}</span>
               </button>
 
               {/* Agar telefon raqami ixtiyoriy kiritilgan bo'lsa */}
@@ -429,7 +430,7 @@ export default function TeamDirectory() {
                     className="flex-1 flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold py-3 px-3 rounded-2xl border border-emerald-200 transition-colors text-xs"
                   >
                     <span>📞</span>
-                    <span>Qo'ng'iroq qilish</span>
+                    <span>{t("call_phone")}</span>
                   </button>
                   <button
                     type="button"
@@ -439,19 +440,19 @@ export default function TeamDirectory() {
                     {copiedPhone ? (
                       <>
                         <IconCheck className="w-3.5 h-3.5 text-green-600" />
-                        <span className="text-green-600 font-semibold">Nusxalandi!</span>
+                        <span className="text-green-600 font-semibold">{t("copied")}</span>
                       </>
                     ) : (
                       <>
                         <span>📋</span>
-                        <span>Nusxalash</span>
+                        <span>{t("copy")}</span>
                       </>
                     )}
                   </button>
                 </div>
               ) : (
                 <p className="text-[11px] text-gray-400 text-center pt-1">
-                  💡 Bu xodim telefon raqamini ko'rsatmagan. Telegram chat orqali bepul audio qo'ng'iroq qilishingiz yoki yozishingiz mumkin.
+                  💡 {t("phone_not_provided")}
                 </p>
               )}
             </div>

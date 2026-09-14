@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../i18n/LanguageContext";
 
 interface Props {
   onCapture: (blob: Blob) => void;
   onCancel: () => void;
 }
 
-/**
- * TT 4.2 (5): "Radius ichida bo'lsa, xodimdan kameraga qarab tezkor
- * surat (selfi) olish talab qilinadi va rasm yuklanadi."
- * Oldingi (selfie) kamerani ochib, bosilganda kadrni JPEG blob sifatida qaytaradi.
- */
 export default function CameraCapture({ onCapture, onCancel }: Props) {
+  const { t } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,12 +25,12 @@ export default function CameraCapture({ onCapture, onCancel }: Props) {
           setStreamReady(true);
         }
       })
-      .catch(() => setError("Kameraga ruxsat berilmadi. Iltimos, ruxsat bering."));
+      .catch(() => setError(t("camera_permission_denied")));
 
     return () => {
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [t]);
 
   function capture() {
     const video = videoRef.current;
@@ -63,7 +60,7 @@ export default function CameraCapture({ onCapture, onCancel }: Props) {
             onClick={onCancel}
             className="px-4 py-2 bg-white text-black rounded-lg font-medium"
           >
-            Yopish
+            {t("close")}
           </button>
         </div>
       ) : (
@@ -81,14 +78,14 @@ export default function CameraCapture({ onCapture, onCancel }: Props) {
               onClick={onCancel}
               className="px-5 py-3 rounded-full bg-white/20 text-white font-medium"
             >
-              Bekor qilish
+              {t("cancel")}
             </button>
             <button
               onClick={capture}
               disabled={!streamReady}
               className="px-6 py-3 rounded-full bg-brand-600 text-white font-semibold disabled:opacity-50"
             >
-              📸 Suratga olish
+              📸 {t("take_selfie")}
             </button>
           </div>
         </>

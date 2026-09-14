@@ -4,26 +4,28 @@ import {
   getDashboardToday,
   downloadExcel,
   DashboardTodayData,
-  TodayAttendanceRecord,
 } from "../api/endpoints";
 import {
   IconDashboard,
   IconRefresh,
   IconSearch,
-  IconClock,
-  IconAlert,
   IconSun,
   IconMapPin,
-  IconCheck,
 } from "../components/Icons";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const now = new Date();
-const MONTHS = [
+const MONTHS_UZ = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
   "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
 ];
+const MONTHS_RU = [
+  "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+  "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
+];
 
 export default function AdminDashboard() {
+  const { t, language } = useLanguage();
   const [data, setData] = useState<DashboardTodayData | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -31,6 +33,8 @@ export default function AdminDashboard() {
 
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const months = language === "ru" ? MONTHS_RU : MONTHS_UZ;
 
   // Excel sozlamalari
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
@@ -71,7 +75,7 @@ export default function AdminDashboard() {
       const customName = fileName.trim() || `davomat_${selectedYear}_${selectedMonth}`;
       await downloadExcel(selectedMonth, selectedYear, customName);
     } catch {
-      setDownloadError("Yuklab olishda xatolik yuz berdi. Qayta urinib ko'ring.");
+      setDownloadError(t("error_occurred"));
     } finally {
       setDownloading(false);
     }
@@ -107,7 +111,7 @@ export default function AdminDashboard() {
   function formatTime(isoString: string | null) {
     if (!isoString) return "—";
     const d = new Date(isoString);
-    return d.toLocaleTimeString("uz-UZ", {
+    return d.toLocaleTimeString(language === "ru" ? "ru-RU" : "uz-UZ", {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: "Asia/Tashkent",
@@ -123,9 +127,9 @@ export default function AdminDashboard() {
             <IconDashboard className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-800 leading-tight">Bugungi holat</h1>
+            <h1 className="text-xl font-bold text-gray-800 leading-tight">{t("today_status")}</h1>
             <p className="text-xs text-gray-400">
-              {now.toLocaleDateString("uz-UZ", { day: "numeric", month: "long", year: "numeric" })}
+              {now.toLocaleDateString(language === "ru" ? "ru-RU" : "uz-UZ", { day: "numeric", month: "long", year: "numeric" })}
             </p>
           </div>
         </div>
@@ -136,7 +140,7 @@ export default function AdminDashboard() {
           className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-xs hover:bg-gray-50 active:scale-95 transition-all disabled:opacity-60"
         >
           <IconRefresh className={`w-3.5 h-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
-          <span>Yangilash</span>
+          <span>{t("refresh")}</span>
         </button>
       </div>
 
@@ -151,12 +155,12 @@ export default function AdminDashboard() {
               {pendingLeaves}
             </div>
             <div>
-              <p className="text-xs font-bold text-amber-900">Yangi ruxsat so'rovlari</p>
-              <p className="text-[11px] text-amber-700">{pendingLeaves} ta xodim tasdiq kutyapti</p>
+              <p className="text-xs font-bold text-amber-900">{t("new_leave_requests_title")}</p>
+              <p className="text-[11px] text-amber-700">{pendingLeaves} {t("employees_waiting_approval")}</p>
             </div>
           </div>
           <span className="text-xs font-semibold text-amber-800 bg-white/80 px-2.5 py-1 rounded-lg">
-            Ko'rish →
+            {t("see_more")}
           </span>
         </Link>
       )}
@@ -165,27 +169,27 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-white border border-gray-100 rounded-2xl p-3.5 shadow-sm">
           <p className="text-2xl font-black text-gray-800">{total}</p>
-          <p className="text-xs text-gray-400 mt-0.5 font-medium">Jami xodim</p>
+          <p className="text-xs text-gray-400 mt-0.5 font-medium">{t("total_employees")}</p>
         </div>
         <div className="bg-green-50/70 border border-green-200/60 rounded-2xl p-3.5 shadow-sm">
           <p className="text-2xl font-black text-green-700">{present}</p>
-          <p className="text-xs text-green-600 mt-0.5 font-medium">Kelgan</p>
+          <p className="text-xs text-green-600 mt-0.5 font-medium">{t("present_count")}</p>
         </div>
         <div className="bg-amber-50/70 border border-amber-200/60 rounded-2xl p-3.5 shadow-sm">
           <p className="text-2xl font-black text-amber-700">{late}</p>
-          <p className="text-xs text-amber-600 mt-0.5 font-medium">Kechikkan</p>
+          <p className="text-xs text-amber-600 mt-0.5 font-medium">{t("late_count")}</p>
         </div>
         <div className="bg-red-50/70 border border-red-200/60 rounded-2xl p-3.5 shadow-sm">
           <p className="text-2xl font-black text-red-600">{absent}</p>
-          <p className="text-xs text-red-500 mt-0.5 font-medium">Kelmagan</p>
+          <p className="text-xs text-red-500 mt-0.5 font-medium">{t("absent_count")}</p>
         </div>
       </div>
 
       {/* Davomat ko'rsatkichi progress bar */}
       <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-2">
         <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="text-gray-700">Davomat ko'rsatkichi: {attendanceRate}%</span>
-          <span className="text-gray-400">{present} / {total} xodim</span>
+          <span className="text-gray-700">{t("attendance_rate_label")}: {attendanceRate}%</span>
+          <span className="text-gray-400">{present} / {total} {t("employees")}</span>
         </div>
         <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
           <div
@@ -198,7 +202,7 @@ export default function AdminDashboard() {
         {onLeave > 0 && (
           <p className="text-[11px] text-gray-400 flex items-center gap-1 pt-1">
             <IconSun className="w-3.5 h-3.5 text-amber-500" />
-            <span>Bugun {onLeave} nafar xodim rasmiy ta'tilda</span>
+            <span>{onLeave} {t("today_employees_on_leave")}</span>
           </p>
         )}
       </div>
@@ -208,9 +212,9 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span>Jonli davomat monitoringi</span>
+            <span>{t("live_monitoring")}</span>
           </h2>
-          <span className="text-xs text-gray-400">{filteredRecords.length} ta xodim</span>
+          <span className="text-xs text-gray-400">{filteredRecords.length} {t("employees_count")}</span>
         </div>
 
         {/* Qidiruv */}
@@ -219,7 +223,7 @@ export default function AdminDashboard() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Xodim yoki filial bo'yicha qidiruv..."
+            placeholder={t("search_admin_placeholder")}
             className="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50/50"
           />
         </div>
@@ -232,7 +236,7 @@ export default function AdminDashboard() {
               activeTab === "ALL" ? "bg-gray-800 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
-            Barchasi ({records.length})
+            {t("all")} ({records.length})
           </button>
           <button
             onClick={() => setActiveTab("PRESENT")}
@@ -240,7 +244,7 @@ export default function AdminDashboard() {
               activeTab === "PRESENT" ? "bg-green-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
-            Kelganlar ({present})
+            {t("present_count")} ({present})
           </button>
           <button
             onClick={() => setActiveTab("LATE")}
@@ -248,7 +252,7 @@ export default function AdminDashboard() {
               activeTab === "LATE" ? "bg-amber-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
-            Kechikkanlar ({late})
+            {t("late_count")} ({late})
           </button>
           <button
             onClick={() => setActiveTab("ABSENT")}
@@ -256,7 +260,7 @@ export default function AdminDashboard() {
               activeTab === "ABSENT" ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
-            Kelmaganlar
+            {t("absent_count")}
           </button>
           {onLeave > 0 && (
             <button
@@ -265,7 +269,7 @@ export default function AdminDashboard() {
                 activeTab === "LEAVE" ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
-              Ta'tilda ({onLeave})
+              {t("on_leave")} ({onLeave})
             </button>
           )}
         </div>
@@ -273,7 +277,7 @@ export default function AdminDashboard() {
         {/* Xodimlar ro'yxati */}
         <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto pr-1">
           {filteredRecords.length === 0 ? (
-            <p className="text-center text-xs text-gray-400 py-6">Mos keladigan xodimlar topilmadi</p>
+            <p className="text-center text-xs text-gray-400 py-6">{t("no_matching_employees")}</p>
           ) : (
             filteredRecords.map((r) => (
               <div key={r.id} className="py-2.5 flex items-center justify-between gap-2">
@@ -309,10 +313,10 @@ export default function AdminDashboard() {
                   {r.status === "ON_TIME" && (
                     <div>
                       <span className="text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-md border border-green-200">
-                        Keldi: {formatTime(r.checkInTime)}
+                        {t("present_single")}: {formatTime(r.checkInTime)}
                       </span>
                       {r.checkOutTime && (
-                        <p className="text-[10px] text-gray-400 mt-0.5">Ketdi: {formatTime(r.checkOutTime)}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{t("checked_out_single")}: {formatTime(r.checkOutTime)}</p>
                       )}
                     </div>
                   )}
@@ -320,28 +324,28 @@ export default function AdminDashboard() {
                   {r.status === "LATE" && (
                     <div>
                       <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                        Kechikdi ({r.lateMinutes} daq)
+                        {t("late_single")} ({r.lateMinutes} {t("minutes")})
                       </span>
-                      <p className="text-[10px] text-gray-400 mt-0.5">Vaqt: {formatTime(r.checkInTime)}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{formatTime(r.checkInTime)}</p>
                     </div>
                   )}
 
                   {r.status === "ON_LEAVE" && (
                     <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200 flex items-center gap-1">
                       <IconSun className="w-3 h-3" />
-                      <span>Ta'tilda</span>
+                      <span>{t("on_leave")}</span>
                     </span>
                   )}
 
                   {r.status === "ABSENT" && (
                     <span className="text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200">
-                      Kelmadi
+                      {t("absent")}
                     </span>
                   )}
 
                   {r.status === "PENDING_CHECKIN" && (
                     <span className="text-[11px] font-medium text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100">
-                      Kutilmoqda
+                      {t("status_pending")}
                     </span>
                   )}
                 </div>
@@ -353,7 +357,7 @@ export default function AdminDashboard() {
 
       {/* Excel hisoboti */}
       <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm">
-        <p className="text-sm font-semibold text-gray-800">📊 Excel oylik tabel hisoboti</p>
+        <p className="text-sm font-semibold text-gray-800">📊 {t("excel_report")}</p>
 
         <div className="flex gap-2">
           <select
@@ -361,7 +365,7 @@ export default function AdminDashboard() {
             onChange={(e) => handleMonthChange(Number(e.target.value))}
             className="flex-1 border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
           >
-            {MONTHS.map((m, i) => (
+            {months.map((m, i) => (
               <option key={i + 1} value={i + 1}>{m}</option>
             ))}
           </select>
@@ -377,11 +381,11 @@ export default function AdminDashboard() {
         </div>
 
         <div>
-          <label className="text-[11px] text-gray-400 mb-1 block">Fayl nomi (.xlsx avtomatik qo'shiladi)</label>
+          <label className="text-[11px] text-gray-400 mb-1 block">{t("file_name_label")}</label>
           <input
             value={fileName}
             onChange={(e) => setFileName(e.target.value)}
-            placeholder="Fayl nomi"
+            placeholder={t("file_name_placeholder")}
             className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500"
           />
         </div>
@@ -399,10 +403,10 @@ export default function AdminDashboard() {
           {downloading ? (
             <>
               <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Yuklanmoqda...</span>
+              <span>{t("loading")}</span>
             </>
           ) : (
-            <span>Yuklab olish — {MONTHS[selectedMonth - 1]} {selectedYear} (.xlsx)</span>
+            <span>{t("download_report")} — {months[selectedMonth - 1]} {selectedYear} (.xlsx)</span>
           )}
         </button>
       </div>

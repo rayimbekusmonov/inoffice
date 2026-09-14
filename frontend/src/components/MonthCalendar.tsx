@@ -1,4 +1,5 @@
 import { AttendanceDay } from "../api/endpoints";
+import { useLanguage } from "../i18n/LanguageContext";
 
 interface Props {
   days: AttendanceDay[];
@@ -14,11 +15,8 @@ const STATUS_COLOR: Record<string, string> = {
   ON_LEAVE: "bg-brand-500",
 };
 
-/**
- * TT 7-bo'lim: "Oylik ko'rsatkichlar (rangli kalendar: Yashil — o'z vaqtida,
- * Sariq — kechikish, Qizil — kelmagan)"
- */
 export default function MonthCalendar({ days, month, year }: Props) {
+  const { t } = useLanguage();
   const daysInMonth = new Date(year, month, 0).getDate();
   const byDate = new Map(days.map((d) => [d.attendanceDate.slice(0, 10), d]));
 
@@ -38,16 +36,16 @@ export default function MonthCalendar({ days, month, year }: Props) {
             className={`aspect-square rounded-lg flex items-center justify-center text-xs font-semibold text-white ${
               record ? STATUS_COLOR[record.status] || "bg-gray-200" : "bg-gray-100 !text-gray-400"
             }`}
-            title={record?.status || "Ma'lumot yo'q"}
+            title={record?.status ? (record.status === "ON_TIME" ? t("on_time") : record.status === "LATE" ? t("late") : t("absent")) : t("no_data")}
           >
             {dayNum}
           </div>
         ))}
       </div>
       <div className="flex gap-4 mt-4 text-xs text-gray-500 flex-wrap">
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-ontime inline-block" /> O'z vaqtida</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-late inline-block" /> Kechikish</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-absent inline-block" /> Kelmagan</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-ontime inline-block" /> {t("on_time")}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-late inline-block" /> {t("late")}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-absent inline-block" /> {t("absent")}</span>
       </div>
     </div>
   );

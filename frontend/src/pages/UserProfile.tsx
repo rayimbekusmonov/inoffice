@@ -10,8 +10,10 @@ import {
   IconMapPin,
   IconRefresh,
 } from "../components/Icons";
+import { useLanguage } from "../i18n/LanguageContext";
 
 export function UserProfile() {
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState<UserProfileType | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,7 +43,7 @@ export function UserProfile() {
     } catch (err: any) {
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Profil ma'lumotlarini yuklashda xatolik yuz berdi",
+        text: err.response?.data?.message || t("error_occurred"),
       });
     } finally {
       setLoading(false);
@@ -51,7 +53,7 @@ export function UserProfile() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!fullName.trim()) {
-      setMessage({ type: "error", text: "To'liq ism bo'sh bo'lishi mumkin emas" });
+      setMessage({ type: "error", text: t("full_name_required") });
       return;
     }
 
@@ -82,11 +84,11 @@ export function UserProfile() {
           // ignore
         }
       }
-      setMessage({ type: "success", text: "Profil muvaffaqiyatli saqlandi!" });
+      setMessage({ type: "success", text: t("profile_saved") });
     } catch (err: any) {
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Profilni saqlashda xatolik yuz berdi",
+        text: err.response?.data?.message || t("error_occurred"),
       });
     } finally {
       setSaving(false);
@@ -99,7 +101,7 @@ export function UserProfile() {
 
     // Fayl hajmi tekshiruvi (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setMessage({ type: "error", text: "Rasm hajmi 5MB dan oshmasligi kerak" });
+      setMessage({ type: "error", text: t("max_file_size_5mb") });
       return;
     }
 
@@ -120,11 +122,11 @@ export function UserProfile() {
           // ignore
         }
       }
-      setMessage({ type: "success", text: "Profil rasmi yangilandi!" });
+      setMessage({ type: "success", text: t("avatar_updated") });
     } catch (err: any) {
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Rasm yuklashda xatolik yuz berdi",
+        text: err.response?.data?.message || t("error_occurred"),
       });
     } finally {
       setUploadingAvatar(false);
@@ -135,7 +137,7 @@ export function UserProfile() {
   }
 
   function handleLogout() {
-    if (window.confirm("Tizimdan chiqmoqchimisiz?")) {
+    if (window.confirm(t("logout_confirm"))) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       window.location.href = "/login";
@@ -146,7 +148,7 @@ export function UserProfile() {
     if (!isoString) return "—";
     try {
       const d = new Date(isoString);
-      return d.toLocaleTimeString("uz-UZ", {
+      return d.toLocaleTimeString(language === "ru" ? "ru-RU" : "uz-UZ", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "Asia/Tashkent",
@@ -160,7 +162,7 @@ export function UserProfile() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-slate-400">
         <IconRefresh className="w-8 h-8 animate-spin text-indigo-500" />
-        <p className="text-sm">Profil ma'lumotlari yuklanmoqda...</p>
+        <p className="text-sm">{t("loading")}</p>
       </div>
     );
   }
@@ -217,9 +219,9 @@ export function UserProfile() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
-              aria-label="Profil rasmini o'zgartirish"
+              aria-label={t("avatar_updated")}
               className="absolute bottom-0 right-0 p-2 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 active:scale-95 transition-all shadow-md border-2 border-slate-900 disabled:opacity-50"
-              title="Rasm yuklash"
+              title={t("take_selfie")}
             >
               {uploadingAvatar ? (
                 <IconRefresh className="w-4 h-4 animate-spin" />
@@ -258,7 +260,7 @@ export function UserProfile() {
                     : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                 }`}
               >
-                {profile?.role === "ADMIN" ? "Administrator" : "Xodim"}
+                {profile?.role === "ADMIN" ? t("administrator") : t("employee")}
               </span>
 
               {profile?.branch && (
@@ -280,18 +282,18 @@ export function UserProfile() {
       <div className="rounded-3xl bg-slate-900/70 border border-slate-800 p-6 shadow-lg backdrop-blur-sm">
         <div className="flex items-center gap-2 mb-5 pb-3 border-b border-slate-800">
           <IconUser className="w-5 h-5 text-indigo-400" />
-          <h3 className="text-base font-semibold text-white">Shaxsiy ma'lumotlar</h3>
+          <h3 className="text-base font-semibold text-white">{t("personal_info")}</h3>
         </div>
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-medium text-slate-300">
-                To'liq ism-familiya (F.I.Sh) {profile?.role === "ADMIN" && <span className="text-rose-400">*</span>}
+                {t("full_name_label")} {profile?.role === "ADMIN" && <span className="text-rose-400">*</span>}
               </label>
               {profile?.role !== "ADMIN" && (
                 <span className="text-[10px] text-slate-400 flex items-center gap-1 bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-700/50">
-                  🔒 Faqat admin o'zgartira oladi
+                  🔒 {t("only_admin_can_change")}
                 </span>
               )}
             </div>
@@ -301,7 +303,7 @@ export function UserProfile() {
               onChange={(e) => setFullName(e.target.value)}
               disabled={profile?.role !== "ADMIN"}
               required={profile?.role === "ADMIN"}
-              placeholder="Masalan: Azizbek Karimov"
+              placeholder="Azizbek Karimov"
               className={`w-full bg-slate-950/80 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all ${
                 profile?.role !== "ADMIN"
                   ? "border-slate-800 opacity-75 cursor-not-allowed text-slate-400"
@@ -310,14 +312,14 @@ export function UserProfile() {
             />
             {profile?.role !== "ADMIN" && (
               <p className="text-[11px] text-slate-500 mt-1">
-                Rasmiy F.I.Sh oylik tabel hisoboti uchun xizmat qiladi. O'zingizni ifodalash uchun quyida taxallus (@) qo'yishingiz mumkin.
+                {t("full_name_desc")}
               </p>
             )}
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Taxallus / Nikneym (ixtiyoriy)
+              {t("nickname_label")}
             </label>
             <div className="relative">
               <span className="absolute left-3.5 top-2.5 text-sm text-slate-500 font-medium">@</span>
@@ -331,13 +333,13 @@ export function UserProfile() {
               />
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
-              Admin va jamoa a'zolari sizni ushbu taxallus orqali ham tanib olishlari mumkin
+              {t("nickname_desc")}
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Telefon raqami (ixtiyoriy)
+              {t("phone_label")}
             </label>
             <input
               type="tel"
@@ -358,12 +360,12 @@ export function UserProfile() {
               {saving ? (
                 <>
                   <IconRefresh className="w-4 h-4 animate-spin" />
-                  Saqlanmoqda...
+                  {t("saving")}
                 </>
               ) : (
                 <>
                   <IconCheck className="w-4 h-4" />
-                  O'zgarishlarni saqlash
+                  {t("save_changes")}
                 </>
               )}
             </button>
@@ -375,39 +377,39 @@ export function UserProfile() {
       <div className="rounded-3xl bg-slate-900/70 border border-slate-800 p-6 shadow-lg backdrop-blur-sm">
         <div className="flex items-center gap-2 mb-5 pb-3 border-b border-slate-800">
           <IconClock className="w-5 h-5 text-indigo-400" />
-          <h3 className="text-base font-semibold text-white">Ish rejimi va sozlamalar</h3>
+          <h3 className="text-base font-semibold text-white">{t("work_regime")}</h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-            <span className="text-xs text-slate-400 block mb-1">Ish boshlanish vaqti</span>
+            <span className="text-xs text-slate-400 block mb-1">{t("work_start")}</span>
             <span className="text-base font-semibold text-white">
               {formatTime(profile?.workStartTime || null)}
             </span>
           </div>
 
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-            <span className="text-xs text-slate-400 block mb-1">Ish tugash vaqti</span>
+            <span className="text-xs text-slate-400 block mb-1">{t("work_end")}</span>
             <span className="text-base font-semibold text-white">
               {formatTime(profile?.workEndTime || null)}
             </span>
           </div>
 
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-            <span className="text-xs text-slate-400 block mb-1">Kechikish uchun ruxsat</span>
+            <span className="text-xs text-slate-400 block mb-1">{t("grace_period")}</span>
             <span className="text-base font-semibold text-white">
-              {profile?.gracePeriodMinutes ?? 15} daqiqa
+              {profile?.gracePeriodMinutes ?? 15} {t("minutes")}
             </span>
           </div>
 
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
-            <span className="text-xs text-slate-400 block mb-1">Biriktirilgan filial</span>
+            <span className="text-xs text-slate-400 block mb-1">{t("assigned_branch")}</span>
             <span className="text-base font-semibold text-white">
-              {profile?.branch?.name || "Biriktirilmagan"}
+              {profile?.branch?.name || t("not_assigned")}
             </span>
             {profile?.branch?.radiusMeters && (
               <span className="text-[11px] text-slate-400 block mt-0.5">
-                (Radius: {profile.branch.radiusMeters} metr)
+                ({t("radius")}: {profile.branch.radiusMeters} {t("meters")})
               </span>
             )}
           </div>
@@ -422,7 +424,7 @@ export function UserProfile() {
           className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 border border-slate-800 hover:border-rose-500/30 font-medium py-3 px-4 rounded-2xl active:scale-[0.99] transition-all text-sm"
         >
           <IconLogOut className="w-4 h-4" />
-          Tizimdan chiqish
+          {t("logout")}
         </button>
       </div>
     </div>

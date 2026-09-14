@@ -20,6 +20,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminLeaveRequests from "./pages/AdminLeaveRequests";
 import { UserProfile } from "./pages/UserProfile";
 import TeamDirectory from "./pages/TeamDirectory";
+import { LanguageProvider, useLanguage, LanguageSwitcher } from "./i18n/LanguageContext";
 import {
   IconHome,
   IconLeave,
@@ -110,48 +111,57 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
-      <TelegramBackButtonManager />
-      <div className="min-h-screen pb-20 bg-gray-50">
-        {user.role === "EMPLOYEE" ? (
-          <Routes>
-            <Route path="/" element={<EmployeeHome />} />
-            <Route path="/team" element={<TeamDirectory />} />
-            <Route path="/leave" element={<LeaveRequestPage />} />
-            <Route path="/profile" element={<UserProfile />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        ) : (
-          <Routes>
-            <Route path="/" element={<AdminDashboard />} />
-            <Route path="/branches" element={<AdminBranches />} />
-            <Route path="/users" element={<AdminUsers />} />
-            <Route path="/leave-requests" element={<AdminLeaveRequests />} />
-            <Route path="/profile" element={<UserProfile />} />
-            <Route path="/team" element={<TeamDirectory />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        )}
+    <LanguageProvider>
+      <BrowserRouter>
+        <TelegramBackButtonManager />
+        <div className="min-h-screen pb-20 bg-gray-50 relative">
+          {/* Yuqori o'ng burchakdagi til almashtirgich */}
+          <div className="fixed top-2.5 right-3 z-30">
+            <LanguageSwitcher />
+          </div>
 
-        <BottomNav role={user.role} />
-      </div>
-    </BrowserRouter>
+          {user.role === "EMPLOYEE" ? (
+            <Routes>
+              <Route path="/" element={<EmployeeHome />} />
+              <Route path="/team" element={<TeamDirectory />} />
+              <Route path="/leave" element={<LeaveRequestPage />} />
+              <Route path="/profile" element={<UserProfile />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          ) : (
+            <Routes>
+              <Route path="/" element={<AdminDashboard />} />
+              <Route path="/branches" element={<AdminBranches />} />
+              <Route path="/users" element={<AdminUsers />} />
+              <Route path="/leave-requests" element={<AdminLeaveRequests />} />
+              <Route path="/profile" element={<UserProfile />} />
+              <Route path="/team" element={<TeamDirectory />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
+
+          <BottomNav role={user.role} />
+        </div>
+      </BrowserRouter>
+    </LanguageProvider>
   );
 }
 
 function BottomNav({ role }: { role: "ADMIN" | "EMPLOYEE" }) {
+  const { t } = useLanguage();
+
   const employeeLinks = [
-    { to: "/", label: "Bosh sahifa", Icon: IconHome },
-    { to: "/team", label: "Jamoa", Icon: IconUsers },
-    { to: "/leave", label: "Ruxsat", Icon: IconLeave },
-    { to: "/profile", label: "Profil", Icon: IconUser },
+    { to: "/", label: t("nav_home"), Icon: IconHome },
+    { to: "/team", label: t("nav_team"), Icon: IconUsers },
+    { to: "/leave", label: t("nav_leave"), Icon: IconLeave },
+    { to: "/profile", label: t("nav_profile"), Icon: IconUser },
   ];
   const adminLinks = [
-    { to: "/", label: "Dashboard", Icon: IconDashboard },
-    { to: "/branches", label: "Filiallar", Icon: IconBranches },
-    { to: "/users", label: "Xodimlar", Icon: IconUsers },
-    { to: "/leave-requests", label: "So'rovlar", Icon: IconLeave },
-    { to: "/profile", label: "Profil", Icon: IconUser },
+    { to: "/", label: t("nav_dashboard"), Icon: IconDashboard },
+    { to: "/branches", label: t("nav_branches"), Icon: IconBranches },
+    { to: "/users", label: t("nav_users"), Icon: IconUsers },
+    { to: "/leave-requests", label: t("nav_requests"), Icon: IconLeave },
+    { to: "/profile", label: t("nav_profile"), Icon: IconUser },
   ];
   const links = role === "EMPLOYEE" ? employeeLinks : adminLinks;
 

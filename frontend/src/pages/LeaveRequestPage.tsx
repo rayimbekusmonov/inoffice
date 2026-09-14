@@ -5,14 +5,10 @@ import {
   LeaveRequestItem,
 } from "../api/endpoints";
 import { IconLeave, IconCheck, IconClose, IconClock } from "../components/Icons";
-
-const typeLabels: Record<string, { label: string; color: string }> = {
-  SICK: { label: "Kasallik", color: "bg-red-50 text-red-700 border-red-200" },
-  VACATION: { label: "Ta'til", color: "bg-purple-50 text-purple-700 border-purple-200" },
-  PERSONAL: { label: "Shaxsiy sabab", color: "bg-blue-50 text-blue-700 border-blue-200" },
-};
+import { useLanguage } from "../i18n/LanguageContext";
 
 export default function LeaveRequestPage() {
+  const { t, language } = useLanguage();
   const [requestType, setRequestType] = useState<"SICK" | "VACATION" | "PERSONAL">("SICK");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -22,6 +18,12 @@ export default function LeaveRequestPage() {
   const [error, setError] = useState<string | null>(null);
   const [myRequests, setMyRequests] = useState<LeaveRequestItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const typeLabels: Record<string, { label: string; color: string }> = {
+    SICK: { label: t("sick_short"), color: "bg-red-50 text-red-700 border-red-200" },
+    VACATION: { label: t("vacation_short"), color: "bg-purple-50 text-purple-700 border-purple-200" },
+    PERSONAL: { label: t("personal_short"), color: "bg-blue-50 text-blue-700 border-blue-200" },
+  };
 
   async function loadRequests() {
     try {
@@ -40,7 +42,7 @@ export default function LeaveRequestPage() {
     e.preventDefault();
     setError(null);
     if (!startDate || !endDate) {
-      setError("Sanalar oralig'ini kiriting");
+      setError(t("select_date_range"));
       return;
     }
     setSubmitting(true);
@@ -60,14 +62,14 @@ export default function LeaveRequestPage() {
       await loadRequests();
       setTimeout(() => setSubmitted(false), 4000);
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Xatolik yuz berdi");
+      setError(err?.response?.data?.message || t("error_occurred"));
     } finally {
       setSubmitting(false);
     }
   }
 
   function formatDate(d: string) {
-    return new Date(d).toLocaleDateString("uz-UZ", {
+    return new Date(d).toLocaleDateString(language === "ru" ? "ru-RU" : "uz-UZ", {
       day: "numeric",
       month: "short",
     });
@@ -79,7 +81,7 @@ export default function LeaveRequestPage() {
         <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
           <IconLeave className="w-5 h-5" />
         </div>
-        <h1 className="text-xl font-bold text-gray-800">Ruxsat so'rovi</h1>
+        <h1 className="text-xl font-bold text-gray-800">{t("leave_page_title")}</h1>
       </div>
 
       {error && (
@@ -91,31 +93,31 @@ export default function LeaveRequestPage() {
       {submitted && (
         <div className="bg-green-50 border border-green-200 text-green-800 text-xs rounded-2xl p-4 text-center space-y-1">
           <p className="text-lg">✅</p>
-          <p className="font-bold text-sm">So'rovingiz muvaffaqiyatli yuborildi!</p>
-          <p className="text-green-600">Administrator javobini kuting.</p>
+          <p className="font-bold text-sm">{t("request_submitted_success")}</p>
+          <p className="text-green-600">{t("admin_approval_wait")}</p>
         </div>
       )}
 
       {/* Ariza yuborish formasi */}
       <form onSubmit={handleSubmit} className="space-y-3.5 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-        <p className="text-sm font-semibold text-gray-700">Yangi ariza topshirish</p>
+        <p className="text-sm font-semibold text-gray-700">{t("new_request")}</p>
 
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Ruxsat turi</label>
+          <label className="block text-xs font-medium text-gray-500 mb-1">{t("leave_type")}</label>
           <select
             value={requestType}
             onChange={(e) => setRequestType(e.target.value as any)}
             className="w-full border border-gray-200 rounded-xl p-3 text-xs bg-white outline-none focus:border-blue-500"
           >
-            <option value="SICK">Kasallik (bolnichniy)</option>
-            <option value="VACATION">Yillik mehnat ta'tili</option>
-            <option value="PERSONAL">Shaxsiy sababli javob</option>
+            <option value="SICK">{t("sick_leave")}</option>
+            <option value="VACATION">{t("vacation_leave")}</option>
+            <option value="PERSONAL">{t("personal_leave")}</option>
           </select>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Boshlanish sanasi</label>
+            <label className="block text-xs font-medium text-gray-500 mb-1">{t("start_date")}</label>
             <input
               type="date"
               value={startDate}
@@ -124,7 +126,7 @@ export default function LeaveRequestPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Tugash sanasi</label>
+            <label className="block text-xs font-medium text-gray-500 mb-1">{t("end_date")}</label>
             <input
               type="date"
               value={endDate}
@@ -135,13 +137,13 @@ export default function LeaveRequestPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Sabab / Qo'shimcha izoh</label>
+          <label className="block text-xs font-medium text-gray-500 mb-1">{t("reason_label")}</label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             className="w-full border border-gray-200 rounded-xl p-3 text-xs outline-none focus:border-blue-500"
-            placeholder="Masalan: Shifoxonada ko'rikdan o'tish zarurati..."
+            placeholder={t("reason_placeholder")}
           />
         </div>
 
@@ -149,11 +151,11 @@ export default function LeaveRequestPage() {
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="block text-xs font-medium text-gray-500">
-              Tibbiy ma'lumotnoma / Hujjat (ixtiyoriy)
+              {t("attach_document")}
             </label>
             {requestType === "SICK" && (
               <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                095-shakl / Spravka
+                {t("sick_note_badge")}
               </span>
             )}
           </div>
@@ -175,16 +177,16 @@ export default function LeaveRequestPage() {
                   onClick={() => setDocumentFile(null)}
                   className="text-xs text-red-500 hover:text-red-700 font-medium px-2 py-1"
                 >
-                  O'chirish
+                  {t("delete")}
                 </button>
               </div>
             ) : (
               <label className="flex flex-col items-center justify-center cursor-pointer py-1">
                 <span className="text-xs text-blue-600 font-medium hover:underline">
-                  📎 Fayl yoki rasm yuklash
+                  📎 {t("upload_file_hint")}
                 </span>
                 <span className="text-[10px] text-gray-400 mt-0.5">
-                  JPG, PNG yoki PDF (maksimal 10MB)
+                  {t("upload_file_subhint")}
                 </span>
                 <input
                   type="file"
@@ -198,9 +200,10 @@ export default function LeaveRequestPage() {
               </label>
             )}
           </div>
+
           {requestType === "SICK" && (
             <p className="text-[10px] text-gray-400 mt-1">
-              * Shifokor ma'lumotnomasi birdaniga berilmasa, arizani hozir hujjatsiz ham topshirishingiz mumkin.
+              {t("sick_note_hint")}
             </p>
           )}
         </div>
@@ -210,17 +213,17 @@ export default function LeaveRequestPage() {
           disabled={submitting}
           className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm"
         >
-          {submitting ? "Yuborilmoqda..." : "Arizani yuborish"}
+          {submitting ? t("submitting") : t("submit_request")}
         </button>
       </form>
 
       {/* Xodimning o'z arizalari tarixi */}
       <div className="space-y-3">
-        <h2 className="text-sm font-bold text-gray-700">Mening arizalarim tarixi</h2>
+        <h2 className="text-sm font-bold text-gray-700">{t("my_requests_history")}</h2>
 
         {myRequests.length === 0 ? (
           <p className="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">
-            Hozircha arizalar tarixi mavjud emas
+            {t("no_requests_yet")}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -246,19 +249,19 @@ export default function LeaveRequestPage() {
                       {r.status === "PENDING" && (
                         <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 flex items-center gap-1">
                           <IconClock className="w-3 h-3" />
-                          <span>Kutilmoqda</span>
+                          <span>{t("status_pending")}</span>
                         </span>
                       )}
                       {r.status === "APPROVED" && (
                         <span className="text-[11px] font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-md border border-green-200 flex items-center gap-1">
                           <IconCheck className="w-3 h-3" />
-                          <span>Tasdiqlangan</span>
+                          <span>{t("status_approved")}</span>
                         </span>
                       )}
                       {r.status === "REJECTED" && (
                         <span className="text-[11px] font-medium text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200 flex items-center gap-1">
                           <IconClose className="w-3 h-3" />
-                          <span>Rad etilgan</span>
+                          <span>{t("status_rejected")}</span>
                         </span>
                       )}
                     </div>
@@ -280,7 +283,7 @@ export default function LeaveRequestPage() {
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/70 hover:bg-blue-100/70 px-2.5 py-1.5 rounded-xl border border-blue-200 transition-colors"
                       >
                         <span>📎</span>
-                        <span>Biriktirilgan hujjatni ochish</span>
+                        <span>{t("view_attached_doc")}</span>
                       </a>
                     </div>
                   )}
@@ -288,7 +291,7 @@ export default function LeaveRequestPage() {
                   {/* Rad etish sababi */}
                   {r.status === "REJECTED" && r.rejectionReason && (
                     <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 text-[11px] text-red-700">
-                      <span className="font-bold block text-red-800 mb-0.5">Admin javobi (Rad etish sababi):</span>
+                      <span className="font-bold block text-red-800 mb-0.5">{t("admin_rejection_reason")}:</span>
                       "{r.rejectionReason}"
                     </div>
                   )}

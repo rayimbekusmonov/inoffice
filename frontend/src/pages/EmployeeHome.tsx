@@ -11,10 +11,12 @@ import {
 } from "../api/endpoints";
 import { hapticError, hapticSuccess } from "../telegram";
 import { IconSun } from "../components/Icons";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const now = new Date();
 
 export default function EmployeeHome() {
+  const { t } = useLanguage();
   const [showCamera, setShowCamera] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function EmployeeHome() {
   }
 
   useEffect(() => {
-    loadSummary().catch(() => setError("Ma'lumotlarni yuklab bo'lmadi"));
+    loadSummary().catch(() => setError(t("error_occurred")));
   }, []);
 
   function requestCheckIn() {
@@ -60,14 +62,14 @@ export default function EmployeeHome() {
           await loadSummary();
         } catch (err: any) {
           hapticError();
-          setError(err?.response?.data?.message || "Check-in xatoligi yuz berdi");
+          setError(err?.response?.data?.message || t("error_occurred"));
         } finally {
           setLoading(false);
         }
       },
       () => {
         setLoading(false);
-        setError("Joylashuvni aniqlab bo'lmadi. GPS ruxsatini yoqing.");
+        setError(t("gps_permission_denied"));
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -82,7 +84,7 @@ export default function EmployeeHome() {
       await loadSummary();
     } catch (err: any) {
       hapticError();
-      setError(err?.response?.data?.message || "Check-out xatoligi yuz berdi");
+      setError(err?.response?.data?.message || t("error_occurred"));
     } finally {
       setLoading(false);
     }
@@ -90,7 +92,7 @@ export default function EmployeeHome() {
 
   return (
     <div className="max-w-md mx-auto p-4 pb-24 space-y-4">
-      <h1 className="text-xl font-bold text-gray-800 mt-2">Mening davomatim</h1>
+      <h1 className="text-xl font-bold text-gray-800 mt-2">{t("my_attendance")}</h1>
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-3">
@@ -104,12 +106,12 @@ export default function EmployeeHome() {
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-2xl mx-auto flex items-center justify-center shadow-xs">
             <IconSun className="w-6 h-6 text-purple-600" />
           </div>
-          <h3 className="font-bold text-gray-800 text-base">Siz bugun rasmiy ta'tildasiz!</h3>
+          <h3 className="font-bold text-gray-800 text-base">{t("on_leave_today_title")}</h3>
           <p className="text-xs text-gray-600 leading-relaxed">
-            Ruxsat so'rovingiz administrator tomonidan tasdiqlangan. Bugun ishga kelgan yoki ketganingizni tasdiqlash talab etilmaydi.
+            {t("on_leave_today_desc")}
           </p>
           <div className="pt-2 text-xs font-semibold text-purple-700">
-            Dam olish kuningiz maroqli o'tsin! ✨
+            {t("happy_day_off")}
           </div>
         </div>
       ) : (
@@ -124,7 +126,7 @@ export default function EmployeeHome() {
       )}
 
       <div>
-        <h2 className="text-sm font-semibold text-gray-500 mb-2">Shu oy</h2>
+        <h2 className="text-sm font-semibold text-gray-500 mb-2">{t("this_month")}</h2>
         <MonthCalendar days={days} month={month} year={year} />
       </div>
 

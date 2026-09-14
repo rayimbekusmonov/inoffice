@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
 import { LeaveRequestAdmin, listLeaveRequestsAdmin, reviewLeaveRequest } from "../api/endpoints";
 import { IconLeave, IconCheck, IconClose } from "../components/Icons";
-
-const typeLabels: Record<string, { label: string; color: string }> = {
-  SICK: { label: "Kasallik", color: "bg-red-50 text-red-700 border-red-200" },
-  VACATION: { label: "Ta'til", color: "bg-purple-50 text-purple-700 border-purple-200" },
-  PERSONAL: { label: "Shaxsiy sabab", color: "bg-blue-50 text-blue-700 border-blue-200" },
-};
+import { useLanguage } from "../i18n/LanguageContext";
 
 export default function AdminLeaveRequests() {
+  const { t, language } = useLanguage();
   const [requests, setRequests] = useState<LeaveRequestAdmin[]>([]);
   const [filter, setFilter] = useState<"PENDING" | "ALL">("PENDING");
   const [loading, setLoading] = useState(false);
@@ -17,6 +13,12 @@ export default function AdminLeaveRequests() {
   const [rejectingRequest, setRejectingRequest] = useState<LeaveRequestAdmin | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const typeLabels: Record<string, { label: string; color: string }> = {
+    SICK: { label: t("sick_short"), color: "bg-red-50 text-red-700 border-red-200" },
+    VACATION: { label: t("vacation_short"), color: "bg-purple-50 text-purple-700 border-purple-200" },
+    PERSONAL: { label: t("personal_short"), color: "bg-blue-50 text-blue-700 border-blue-200" },
+  };
 
   async function load() {
     setLoading(true);
@@ -39,7 +41,7 @@ export default function AdminLeaveRequests() {
       await reviewLeaveRequest(id, "APPROVED");
       await load();
     } catch {
-      alert("Tasdiqlashda xatolik yuz berdi");
+      alert(t("error_occurred"));
     }
   }
 
@@ -57,14 +59,14 @@ export default function AdminLeaveRequests() {
       setRejectingRequest(null);
       await load();
     } catch {
-      alert("Rad etishda xatolik yuz berdi");
+      alert(t("error_occurred"));
     } finally {
       setSubmitting(false);
     }
   }
 
   function formatDate(d: string) {
-    return new Date(d).toLocaleDateString("uz-UZ", {
+    return new Date(d).toLocaleDateString(language === "ru" ? "ru-RU" : "uz-UZ", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -78,7 +80,7 @@ export default function AdminLeaveRequests() {
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <IconLeave className="w-5 h-5" />
           </div>
-          <h1 className="text-xl font-bold text-gray-800">Ruxsat so'rovlari</h1>
+          <h1 className="text-xl font-bold text-gray-800">{t("leave_page_title")}</h1>
         </div>
 
         <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold">
@@ -88,7 +90,7 @@ export default function AdminLeaveRequests() {
               filter === "PENDING" ? "bg-white text-gray-800 shadow-xs" : "text-gray-500"
             }`}
           >
-            Kutilmoqda
+            {t("status_pending")}
           </button>
           <button
             onClick={() => setFilter("ALL")}
@@ -96,7 +98,7 @@ export default function AdminLeaveRequests() {
               filter === "ALL" ? "bg-white text-gray-800 shadow-xs" : "text-gray-500"
             }`}
           >
-            Barchasi
+            {t("all")}
           </button>
         </div>
       </div>
@@ -106,9 +108,9 @@ export default function AdminLeaveRequests() {
           <div className="w-12 h-12 rounded-full bg-gray-50 text-gray-400 mx-auto flex items-center justify-center mb-2">
             <IconLeave className="w-6 h-6" />
           </div>
-          <p className="font-semibold text-gray-700 text-sm">Hozircha so'rovlar yo'q</p>
+          <p className="font-semibold text-gray-700 text-sm">{t("no_requests_found")}</p>
           <p className="text-xs text-gray-400 mt-1">
-            {filter === "PENDING" ? "Barcha arizalar ko'rib chiqilgan" : "Tizimda hali arizalar mavjud emas"}
+            {filter === "PENDING" ? t("all_requests_reviewed") : t("no_requests_in_system")}
           </p>
         </div>
       )}
@@ -136,7 +138,7 @@ export default function AdminLeaveRequests() {
 
               {r.reason && (
                 <div className="bg-gray-50 rounded-xl p-3 text-xs text-gray-700">
-                  <span className="font-semibold text-gray-500 block mb-0.5">Xodim izohi:</span>
+                  <span className="font-semibold text-gray-500 block mb-0.5">{t("employee_comment")}:</span>
                   "{r.reason}"
                 </div>
               )}
@@ -148,9 +150,9 @@ export default function AdminLeaveRequests() {
                     <span className="text-xl shrink-0">📄</span>
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-blue-900 truncate">
-                        {r.requestType === "SICK" ? "Tibbiy ma'lumotnoma (095 / spravka)" : "Biriktirilgan hujjat"}
+                        {r.requestType === "SICK" ? t("doctor_certificate") : t("attached_document")}
                       </p>
-                      <p className="text-[10px] text-blue-600">Xodim tomonidan ilova qilingan</p>
+                      <p className="text-[10px] text-blue-600">{t("uploaded_by_employee")}</p>
                     </div>
                   </div>
                   <a
@@ -159,7 +161,7 @@ export default function AdminLeaveRequests() {
                     rel="noopener noreferrer"
                     className="text-xs font-semibold text-blue-700 hover:text-blue-900 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 shadow-xs shrink-0 flex items-center gap-1 transition-colors"
                   >
-                    <span>Hujjatni ko'rish</span>
+                    <span>{t("view_doc_admin")}</span>
                     <span>↗</span>
                   </a>
                 </div>
@@ -167,7 +169,7 @@ export default function AdminLeaveRequests() {
 
               {r.rejectionReason && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700">
-                  <span className="font-semibold text-red-800 block mb-0.5">Rad etish sababi:</span>
+                  <span className="font-semibold text-red-800 block mb-0.5">{t("rejection_reason_label")}:</span>
                   "{r.rejectionReason}"
                 </div>
               )}
@@ -179,26 +181,26 @@ export default function AdminLeaveRequests() {
                     className="flex-1 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                   >
                     <IconCheck className="w-4 h-4" />
-                    <span>Tasdiqlash</span>
+                    <span>{t("approve")}</span>
                   </button>
                   <button
                     onClick={() => openRejectModal(r)}
                     className="flex-1 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <IconClose className="w-4 h-4" />
-                    <span>Rad etish</span>
+                    <span>{t("reject")}</span>
                   </button>
                 </div>
               ) : (
                 <div className="pt-2 border-t border-gray-100 flex justify-end">
                   {r.status === "APPROVED" && (
                     <span className="text-xs font-semibold text-green-700 bg-green-50 px-3 py-1 rounded-full">
-                      ✓ Tasdiqlangan
+                      ✓ {t("status_approved")}
                     </span>
                   )}
                   {r.status === "REJECTED" && (
                     <span className="text-xs font-semibold text-red-700 bg-red-50 px-3 py-1 rounded-full">
-                      ✕ Rad etilgan
+                      ✕ {t("status_rejected")}
                     </span>
                   )}
                 </div>
@@ -213,7 +215,7 @@ export default function AdminLeaveRequests() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800 text-base">So'rovni rad etish</h2>
+              <h2 className="font-bold text-gray-800 text-base">{t("reject_request_title")}</h2>
               <button
                 onClick={() => setRejectingRequest(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
@@ -223,18 +225,18 @@ export default function AdminLeaveRequests() {
             </div>
 
             <p className="text-sm text-gray-600">
-              <b className="text-gray-800">{rejectingRequest.employee}</b> ning arizasini rad etmoqchisiz. Rad etish sababini kiriting (bu sabab xodimga yetkaziladi):
+              <b className="text-gray-800">{rejectingRequest.employee}</b> {t("rejection_reason_desc")}
             </p>
 
             <form onSubmit={handleRejectSubmit} className="space-y-4">
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">
-                  Rad etish sababi (ixtiyoriy, lekin tavsiya etiladi)
+                  {t("rejection_reason_optional")}
                 </label>
                 <textarea
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Masalan: Ushbu kunlarda loyiha topshirilishi kerak bo'lgani sababli hozircha ruxsat berilmaydi..."
+                  placeholder={t("reject_reason_placeholder")}
                   rows={3}
                   className="w-full border border-gray-200 rounded-xl p-3 text-xs outline-none focus:border-red-500"
                 />
@@ -246,14 +248,14 @@ export default function AdminLeaveRequests() {
                   onClick={() => setRejectingRequest(null)}
                   className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                 >
-                  Bekor qilish
+                  {t("cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="flex-1 py-3 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 transition-colors shadow-sm"
                 >
-                  {submitting ? "Yuborilmoqda..." : "Rad etish"}
+                  {submitting ? t("loading") : t("reject")}
                 </button>
               </div>
             </form>
