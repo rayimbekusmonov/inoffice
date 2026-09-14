@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
+import { IconCamera } from "./Icons";
 
 interface Props {
   onCapture: (blob: Blob) => void;
@@ -83,9 +84,10 @@ export default function CameraCapture({ onCapture, onCancel }: Props) {
             <button
               onClick={capture}
               disabled={!streamReady}
-              className="px-6 py-3 rounded-full bg-brand-600 text-white font-semibold disabled:opacity-50"
+              className="px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-50 flex items-center gap-2 shadow-lg shadow-indigo-600/25 transition-all active:scale-95"
             >
-              📸 {t("take_selfie")}
+              <IconCamera className="w-5 h-5" />
+              <span>{t("take_selfie")}</span>
             </button>
           </div>
         </>

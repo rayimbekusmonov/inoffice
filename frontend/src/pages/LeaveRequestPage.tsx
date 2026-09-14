@@ -4,7 +4,14 @@ import {
   getMyLeaveRequests,
   LeaveRequestItem,
 } from "../api/endpoints";
-import { IconLeave, IconCheck, IconClose, IconClock } from "../components/Icons";
+import {
+  IconLeave,
+  IconCheck,
+  IconClose,
+  IconClock,
+  IconFileText,
+  IconPaperclip,
+} from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 
 export default function LeaveRequestPage() {
@@ -91,10 +98,12 @@ export default function LeaveRequestPage() {
       )}
 
       {submitted && (
-        <div className="bg-green-50 border border-green-200 text-green-800 text-xs rounded-2xl p-4 text-center space-y-1">
-          <p className="text-lg">✅</p>
-          <p className="font-bold text-sm">{t("request_submitted_success")}</p>
-          <p className="text-green-600">{t("admin_approval_wait")}</p>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-2xl p-4 text-center space-y-1.5 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <IconCheck className="w-5 h-5" />
+          </div>
+          <p className="font-bold text-sm text-emerald-900">{t("request_submitted_success")}</p>
+          <p className="text-emerald-700">{t("admin_approval_wait")}</p>
         </div>
       )}
 
@@ -163,8 +172,10 @@ export default function LeaveRequestPage() {
           <div className="border border-dashed border-gray-300 rounded-xl p-3 bg-gray-50/50 hover:bg-gray-50 transition-colors">
             {documentFile ? (
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-base">📄</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <IconFileText className="w-4 h-4" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-gray-800 truncate">{documentFile.name}</p>
                     <p className="text-[10px] text-gray-400">
@@ -181,9 +192,10 @@ export default function LeaveRequestPage() {
                 </button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center cursor-pointer py-1">
-                <span className="text-xs text-blue-600 font-medium hover:underline">
-                  📎 {t("upload_file_hint")}
+              <label className="flex flex-col items-center justify-center cursor-pointer py-1.5">
+                <span className="text-xs text-blue-600 font-semibold hover:underline flex items-center gap-1.5">
+                  <IconPaperclip className="w-3.5 h-3.5" />
+                  <span>{t("upload_file_hint")}</span>
                 </span>
                 <span className="text-[10px] text-gray-400 mt-0.5">
                   {t("upload_file_subhint")}
@@ -282,7 +294,7 @@ export default function LeaveRequestPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/70 hover:bg-blue-100/70 px-2.5 py-1.5 rounded-xl border border-blue-200 transition-colors"
                       >
-                        <span>📎</span>
+                        <IconPaperclip className="w-3.5 h-3.5" />
                         <span>{t("view_attached_doc")}</span>
                       </a>
                     </div>

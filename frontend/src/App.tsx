@@ -29,6 +29,8 @@ import {
   IconBranches,
   IconUsers,
   IconUser,
+  IconAlert,
+  IconCrown,
 } from "./components/Icons";
 
 /** Telegram BackButton ni navigatsiyaga ulash (BrowserRouter ichida bo'lishi kerak) */
@@ -103,7 +105,9 @@ export default function App() {
     return (
       <div className="h-screen flex items-center justify-center p-6 text-center bg-gray-50">
         <div className="bg-white rounded-2xl p-6 shadow-sm max-w-sm w-full">
-          <p className="text-2xl mb-3">⚠️</p>
+          <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-50 text-amber-500 border border-amber-200/80 flex items-center justify-center">
+            <IconAlert className="w-6 h-6" />
+          </div>
           <p className="text-gray-800 font-medium">{error || "Foydalanuvchi topilmadi"}</p>
           <p className="text-gray-400 text-sm mt-2">Telegram orqali qayta urinib ko'ring</p>
         </div>
@@ -134,15 +138,15 @@ function AppContent({ user }: { user: AuthUser }) {
       {/* Agar Admin bo'lsa va Xodim rejimida tursa, yuqorida boshqaruv banneri */}
       {isAdminUser && adminMode === "EMPLOYEE" && (
         <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white px-3.5 py-2.5 flex items-center justify-between text-xs shadow-md sticky top-0 z-50">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <span>👤</span>
+          <div className="flex items-center gap-2 font-semibold">
+            <IconUser className="w-4 h-4 text-blue-200" />
             <span>{t("admin_in_employee_mode_notice")}</span>
           </div>
           <button
             onClick={() => setAdminMode("ADMIN")}
-            className="px-3 py-1 bg-white text-blue-700 hover:bg-blue-50 active:scale-95 rounded-xl font-bold shadow-xs transition flex items-center gap-1 text-[11px]"
+            className="px-3 py-1.5 bg-white text-indigo-900 hover:bg-blue-50 active:scale-95 rounded-xl font-bold shadow-xs transition flex items-center gap-1.5 text-[11px]"
           >
-            <span>👑</span>
+            <IconCrown className="w-3.5 h-3.5 text-amber-500" />
             <span>{t("switch_to_admin_mode")}</span>
           </button>
         </div>

@@ -10,6 +10,17 @@ import {
 } from "../api/endpoints";
 import { useLanguage } from "../i18n/LanguageContext";
 import { openTelegramLink } from "../telegram";
+import {
+  IconInfo,
+  IconLink,
+  IconEdit,
+  IconUserX,
+  IconCheck,
+  IconClose,
+  IconCopy,
+  IconSend,
+  IconHourglass,
+} from "../components/Icons";
 
 export default function AdminUsers() {
   const { t } = useLanguage();
@@ -223,8 +234,9 @@ export default function AdminUsers() {
             type="number"
             className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400"
           />
-          <p className="text-[11px] text-gray-400 mt-1 leading-normal">
-            💡 {t("optional_id_helper")}
+          <p className="text-[11px] text-gray-500 mt-1.5 flex items-start gap-1.5 leading-normal bg-blue-50/60 border border-blue-100/80 rounded-xl p-2">
+            <IconInfo className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
+            <span>{t("optional_id_helper")}</span>
           </p>
         </div>
         <select
@@ -320,7 +332,8 @@ export default function AdminUsers() {
                       <span className="text-[11px] text-gray-400">ID: {u.telegramId}</span>
                     ) : (
                       <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                        ⏳ {t("pending_activation")}
+                        <IconHourglass className="w-3 h-3 text-amber-600 animate-pulse" />
+                        <span>{t("pending_activation")}</span>
                       </span>
                     )}
                     {u.telegramUsername && (
@@ -333,9 +346,9 @@ export default function AdminUsers() {
                     <button
                       type="button"
                       onClick={() => setInviteModalUser({ fullName: u.fullName, inviteToken: u.inviteToken! })}
-                      className="text-[11px] text-indigo-600 font-semibold hover:underline flex items-center gap-1 mt-1.5"
+                      className="text-[11px] text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1.5 mt-1.5"
                     >
-                      <span>🔗</span>
+                      <IconLink className="w-3 h-3" />
                       <span>{t("invite_link_btn")}</span>
                     </button>
                   )}
@@ -363,23 +376,26 @@ export default function AdminUsers() {
             <div className="flex gap-2 mt-3">
               <button
                 onClick={() => openEdit(u)}
-                className="flex-1 py-2 rounded-lg border border-gray-200 text-gray-600 text-xs font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
               >
-                ✏️ {t("btn_edit")}
+                <IconEdit className="w-3.5 h-3.5 text-gray-500" />
+                <span>{t("btn_edit")}</span>
               </button>
               {u.isActive ? (
                 <button
                   onClick={() => handleDeactivate(u)}
-                  className="flex-1 py-2 rounded-lg border border-red-100 text-red-500 text-xs font-medium hover:bg-red-50 transition-colors"
+                  className="flex-1 py-2 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 transition-colors flex items-center justify-center gap-1.5"
                 >
-                  🚫 {t("btn_deactivate")}
+                  <IconUserX className="w-3.5 h-3.5 text-red-500" />
+                  <span>{t("btn_deactivate")}</span>
                 </button>
               ) : (
                 <button
                   onClick={() => handleActivate(u)}
-                  className="flex-1 py-2 rounded-lg border border-green-100 text-green-600 text-xs font-medium hover:bg-green-50 transition-colors"
+                  className="flex-1 py-2 rounded-xl border border-green-200 text-green-700 text-xs font-semibold hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5"
                 >
-                  ✅ {t("btn_activate")}
+                  <IconCheck className="w-3.5 h-3.5 text-green-600" />
+                  <span>{t("btn_activate")}</span>
                 </button>
               )}
             </div>
@@ -397,7 +413,7 @@ export default function AdminUsers() {
                 onClick={() => setEditingUser(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
               >
-                ✕
+                <IconClose className="w-4 h-4" />
               </button>
             </div>
 
@@ -490,9 +506,11 @@ export default function AdminUsers() {
       {inviteModalUser && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-slide-up safe-area-bottom pb-8 sm:pb-6">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🔗</span>
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+                  <IconLink className="w-4 h-4" />
+                </div>
                 <h3 className="font-bold text-gray-800 text-base">{t("invite_link_title")}</h3>
               </div>
               <button
@@ -501,9 +519,9 @@ export default function AdminUsers() {
                   setInviteModalUser(null);
                   setCopiedLink(false);
                 }}
-                className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold"
+                className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors"
               >
-                ✕
+                <IconClose className="w-4 h-4" />
               </button>
             </div>
 
@@ -522,7 +540,7 @@ export default function AdminUsers() {
 
                 return (
                   <div className="space-y-3 pt-1">
-                    <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 select-all break-all text-xs font-mono text-blue-950 font-medium">
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 select-all break-all text-xs font-mono text-slate-800 font-medium">
                       {link}
                     </div>
 
@@ -534,13 +552,13 @@ export default function AdminUsers() {
                           setCopiedLink(true);
                           setTimeout(() => setCopiedLink(false), 2500);
                         }}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                        className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
                           copiedLink
-                            ? "bg-green-600 text-white"
-                            : "bg-blue-600 text-white hover:bg-blue-700 shadow-xs active:scale-95"
+                            ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-md shadow-indigo-600/20 active:scale-95"
                         }`}
                       >
-                        <span>{copiedLink ? "✓" : "📋"}</span>
+                        {copiedLink ? <IconCheck className="w-3.5 h-3.5" /> : <IconCopy className="w-3.5 h-3.5" />}
                         <span>{copiedLink ? t("link_copied") : t("copy_link")}</span>
                       </button>
 
@@ -552,9 +570,9 @@ export default function AdminUsers() {
                           )}`;
                           openTelegramLink(shareUrl);
                         }}
-                        className="py-2.5 px-3 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center gap-1.5 transition-all active:scale-95"
+                        className="py-2.5 px-3 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center gap-2 transition-all active:scale-95 border border-gray-200"
                       >
-                        <span>✈️</span>
+                        <IconSend className="w-3.5 h-3.5 text-blue-500" />
                         <span>{t("open_telegram_share")}</span>
                       </button>
                     </div>

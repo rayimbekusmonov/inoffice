@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LeaveRequestAdmin, listLeaveRequestsAdmin, reviewLeaveRequest } from "../api/endpoints";
-import { IconLeave, IconCheck, IconClose } from "../components/Icons";
+import { IconLeave, IconCheck, IconClose, IconCalendar, IconFileText } from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 
 export default function AdminLeaveRequests() {
@@ -127,8 +127,9 @@ export default function AdminLeaveRequests() {
               <div className="flex justify-between items-start gap-2">
                 <div>
                   <h3 className="font-bold text-gray-800 text-base">{r.employee}</h3>
-                  <p className="text-xs text-gray-500 mt-0.5 font-medium">
-                    📅 {formatDate(r.startDate)} — {formatDate(r.endDate)}
+                  <p className="text-xs text-gray-500 mt-1 font-medium flex items-center gap-1.5">
+                    <IconCalendar className="w-3.5 h-3.5 text-gray-400" />
+                    <span>{formatDate(r.startDate)} — {formatDate(r.endDate)}</span>
                   </p>
                 </div>
                 <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${type.color}`}>
@@ -147,7 +148,9 @@ export default function AdminLeaveRequests() {
               {r.documentUrl && (
                 <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xl shrink-0">📄</span>
+                    <div className="w-8 h-8 rounded-lg bg-indigo-100/70 text-indigo-700 flex items-center justify-center shrink-0">
+                      <IconFileText className="w-4 h-4" />
+                    </div>
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-blue-900 truncate">
                         {r.requestType === "SICK" ? t("doctor_certificate") : t("attached_document")}
@@ -174,18 +177,19 @@ export default function AdminLeaveRequests() {
                 </div>
               )}
 
+              {/* Boshqaruv tugmalari */}
               {r.status === "PENDING" ? (
-                <div className="flex gap-2 pt-1 border-t border-gray-100">
+                <div className="flex gap-2 pt-2 border-t border-gray-100">
                   <button
                     onClick={() => handleApprove(r.id)}
-                    className="flex-1 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                    className="flex-1 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
                   >
                     <IconCheck className="w-4 h-4" />
                     <span>{t("approve")}</span>
                   </button>
                   <button
                     onClick={() => openRejectModal(r)}
-                    className="flex-1 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <IconClose className="w-4 h-4" />
                     <span>{t("reject")}</span>
@@ -194,13 +198,15 @@ export default function AdminLeaveRequests() {
               ) : (
                 <div className="pt-2 border-t border-gray-100 flex justify-end">
                   {r.status === "APPROVED" && (
-                    <span className="text-xs font-semibold text-green-700 bg-green-50 px-3 py-1 rounded-full">
-                      ✓ {t("status_approved")}
+                    <span className="text-xs font-semibold text-green-700 bg-green-50 px-3 py-1 rounded-full flex items-center gap-1">
+                      <IconCheck className="w-3.5 h-3.5" />
+                      <span>{t("status_approved")}</span>
                     </span>
                   )}
                   {r.status === "REJECTED" && (
-                    <span className="text-xs font-semibold text-red-700 bg-red-50 px-3 py-1 rounded-full">
-                      ✕ {t("status_rejected")}
+                    <span className="text-xs font-semibold text-red-700 bg-red-50 px-3 py-1 rounded-full flex items-center gap-1">
+                      <IconClose className="w-3.5 h-3.5" />
+                      <span>{t("status_rejected")}</span>
                     </span>
                   )}
                 </div>

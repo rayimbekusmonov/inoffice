@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { IconSearch, IconMapPin, IconClose, IconCheck } from "./Icons";
+import { IconSearch, IconMapPin, IconClose, IconCheck, IconLink, IconInfo } from "./Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 
 interface LocationPickerMapProps {
@@ -284,7 +284,7 @@ export default function LocationPickerMap({
                 onClick={() => setShowResults(false)}
                 className="text-gray-400 hover:text-gray-600"
               >
-                ✕
+                <IconClose className="w-3.5 h-3.5" />
               </button>
             </div>
             {searchResults.map((item, idx) => (
@@ -311,8 +311,9 @@ export default function LocationPickerMap({
 
         {/* Xarita ustidagi ko'rsatma banneri */}
         <div className="absolute top-2 left-2 right-2 bg-white/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-gray-200/70 text-[11px] text-gray-600 flex items-center justify-between pointer-events-none shadow-xs z-[400]">
-          <span className="truncate">
-            👉 <b>{t("map_hint")}</b>
+          <span className="truncate flex items-center gap-1.5 font-medium">
+            <IconInfo className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <b>{t("map_hint")}</b>
           </span>
           <span className="text-blue-600 font-bold shrink-0 ml-1">
             {radiusMeters}{t("meter_short")} {t("radius_text")}
@@ -334,7 +335,10 @@ export default function LocationPickerMap({
       {/* 3. Yandex / Google Maps havolasini yoki koordinatani tezkor tashlash (Smart Paste) */}
       <div className="bg-blue-50/60 border border-blue-100 rounded-xl p-2.5 space-y-1.5">
         <label className="text-[11px] font-semibold text-blue-900 flex items-center justify-between">
-          <span>🔗 {t("smart_paste_label")}</span>
+          <span className="flex items-center gap-1.5">
+            <IconLink className="w-3.5 h-3.5 text-blue-600" />
+            <span>{t("smart_paste_label")}</span>
+          </span>
           {pasteSuccess && (
             <span className="text-green-600 font-bold flex items-center gap-0.5">
               <IconCheck className="w-3 h-3" /> {t("smart_paste_detected")}
@@ -348,8 +352,10 @@ export default function LocationPickerMap({
           className="w-full border border-blue-200 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-blue-500"
         />
         {latitude !== null && longitude !== null && (
-          <p className="text-[10px] text-blue-700 font-medium">
-            📍 {t("selected_point_label")} <b>{latitude.toFixed(6)}, {longitude.toFixed(6)}</b>
+          <p className="text-[10px] text-blue-700 font-medium flex items-center gap-1.5">
+            <IconMapPin className="w-3 h-3 text-blue-600 shrink-0" />
+            <span>{t("selected_point_label")}</span>
+            <b>{latitude.toFixed(6)}, {longitude.toFixed(6)}</b>
           </p>
         )}
       </div>

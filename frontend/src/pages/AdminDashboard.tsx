@@ -11,6 +11,8 @@ import {
   IconSearch,
   IconSun,
   IconMapPin,
+  IconUser,
+  IconFileSpreadsheet,
 } from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useAdminMode } from "../context/AdminModeContext";
@@ -139,10 +141,10 @@ export default function AdminDashboard() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setAdminMode("EMPLOYEE")}
-            className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-2.5 py-2 rounded-xl shadow-xs active:scale-95 transition-all"
+            className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3 py-2 rounded-xl shadow-xs active:scale-95 transition-all"
             title={t("my_attendance_btn")}
           >
-            <span>👤</span>
+            <IconUser className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t("my_attendance_btn")}</span>
           </button>
 
@@ -370,7 +372,10 @@ export default function AdminDashboard() {
 
       {/* Excel hisoboti */}
       <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm">
-        <p className="text-sm font-semibold text-gray-800">📊 {t("excel_report")}</p>
+        <div className="flex items-center gap-2">
+          <IconFileSpreadsheet className="w-4 h-4 text-emerald-600" />
+          <p className="text-sm font-semibold text-gray-800">{t("excel_report")}</p>
+        </div>
 
         <div className="flex gap-2">
           <select

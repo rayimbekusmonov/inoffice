@@ -10,6 +10,10 @@ import {
   IconSun,
   IconCheck,
   IconClose,
+  IconMessageSquare,
+  IconPhone,
+  IconCopy,
+  IconInfo,
 } from "../components/Icons";
 
 export default function TeamDirectory() {
@@ -144,8 +148,8 @@ export default function TeamDirectory() {
               : "bg-white border-gray-100 shadow-xs hover:border-gray-200"
           }`}
         >
-          <div className="flex items-center justify-center gap-1 mb-0.5">
-            <span className="text-xs">⚪</span>
+          <div className="flex items-center justify-center gap-1.5 mb-0.5">
+            <span className="w-2 h-2 rounded-full bg-gray-400 inline-block" />
             <span className="text-[11px] font-semibold text-gray-600">{t("out_of_office")}</span>
           </div>
           <p className="text-lg font-bold text-gray-600">{outCount}</p>
@@ -160,14 +164,14 @@ export default function TeamDirectory() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("search_team_placeholder")}
-          className="w-full bg-white border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs transition-all"
+          className="w-full bg-white border border-gray-200 rounded-2xl pl-10 pr-9 py-2.5 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs transition-all"
         />
         {search && (
           <button
             onClick={() => setSearch("")}
-            className="absolute right-3.5 top-2.5 text-xs text-gray-400 hover:text-gray-600"
+            className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
           >
-            ✕
+            <IconClose className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
@@ -226,7 +230,9 @@ export default function TeamDirectory() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
-          <p className="text-2xl mb-2">🔍</p>
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 mx-auto mb-2 flex items-center justify-center">
+            <IconSearch className="w-6 h-6" />
+          </div>
           <p className="font-semibold text-gray-700 text-sm">{t("empty_not_found")}</p>
         </div>
       ) : (
@@ -329,7 +335,7 @@ export default function TeamDirectory() {
                     className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-600 flex items-center justify-center transition-all shadow-xs"
                     title={t("write_in_telegram")}
                   >
-                    💬
+                    <IconMessageSquare className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -417,7 +423,7 @@ export default function TeamDirectory() {
                 onClick={() => handleOpenTelegram(selectedColleague)}
                 className="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-[0.99] text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-sky-500/20 transition-all text-sm"
               >
-                <span className="text-lg">💬</span>
+                <IconMessageSquare className="w-5 h-5 text-white" />
                 <span>{t("connect_telegram")}</span>
               </button>
 
@@ -429,7 +435,7 @@ export default function TeamDirectory() {
                     onClick={() => handleCallPhone(selectedColleague.phoneNumber!)}
                     className="flex-1 flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold py-3 px-3 rounded-2xl border border-emerald-200 transition-colors text-xs"
                   >
-                    <span>📞</span>
+                    <IconPhone className="w-4 h-4 text-emerald-600" />
                     <span>{t("call_phone")}</span>
                   </button>
                   <button
@@ -444,15 +450,16 @@ export default function TeamDirectory() {
                       </>
                     ) : (
                       <>
-                        <span>📋</span>
+                        <IconCopy className="w-3.5 h-3.5 text-gray-500" />
                         <span>{t("copy")}</span>
                       </>
                     )}
                   </button>
                 </div>
               ) : (
-                <p className="text-[11px] text-gray-400 text-center pt-1">
-                  💡 {t("phone_not_provided")}
+                <p className="text-[11px] text-gray-400 text-center pt-1 flex items-center justify-center gap-1.5">
+                  <IconInfo className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  <span>{t("phone_not_provided")}</span>
                 </p>
               )}
             </div>

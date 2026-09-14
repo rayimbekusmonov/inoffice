@@ -12,6 +12,7 @@ import {
   IconTrash,
   IconMapPin,
   IconClose,
+  IconAlert,
 } from "../components/Icons";
 import LocationPickerMap from "../components/LocationPickerMap";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -349,8 +350,9 @@ export default function AdminBranches() {
             {/* Agar filialda xodimlar bo'lsa */}
             {deletingBranch.employeeCount && deletingBranch.employeeCount > 0 ? (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-3">
-                <p className="text-xs font-semibold text-amber-800">
-                  ⚠️ {t("branch_has_employees_warning")} ({deletingBranch.employeeCount})
+                <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+                  <IconAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>{t("branch_has_employees_warning")} ({deletingBranch.employeeCount})</span>
                 </p>
                 <div>
                   <label className="text-xs font-medium text-amber-900 mb-1 block">

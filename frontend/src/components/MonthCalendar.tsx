@@ -1,5 +1,6 @@
 import { AttendanceDay, ApprovedLeaveItem } from "../api/endpoints";
 import { useLanguage } from "../i18n/LanguageContext";
+import { IconPalm } from "./Icons";
 
 interface Props {
   days: AttendanceDay[];
@@ -65,7 +66,9 @@ export default function MonthCalendar({ days, month, year, approvedLeaves }: Pro
             >
               <span>{dayNum}</span>
               {showPalm && (
-                <span className="text-[8px] leading-none mt-0.5 opacity-90">🌴</span>
+                <span className="mt-0.5 opacity-90">
+                  <IconPalm className="w-2.5 h-2.5" />
+                </span>
               )}
             </div>
           );
@@ -82,7 +85,9 @@ export default function MonthCalendar({ days, month, year, approvedLeaves }: Pro
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" /> {t("absent")}
         </span>
         <span className="flex items-center gap-1.5 font-medium text-purple-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block" /> 🌴 {t("on_leave_legend")}
+          <span className="w-2.5 h-2.5 rounded-full bg-purple-600 inline-block" />
+          <IconPalm className="w-3 h-3 text-purple-600" />
+          {t("on_leave_legend")}
         </span>
       </div>
     </div>

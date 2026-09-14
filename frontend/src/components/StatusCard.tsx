@@ -1,4 +1,5 @@
 import { useLanguage } from "../i18n/LanguageContext";
+import { IconLogIn, IconLogOut, IconCheck, IconRefresh } from "./Icons";
 
 interface Props {
   isCheckedIn: boolean;
@@ -24,7 +25,7 @@ export default function StatusCard({
     LATE: { label: t("late"), color: "text-late" },
     EARLY_LEAVE: { label: t("early_leave"), color: "text-late" },
     ABSENT: { label: t("absent"), color: "text-absent" },
-    ON_LEAVE: { label: t("on_leave"), color: "text-brand-600" },
+    ON_LEAVE: { label: t("on_leave"), color: "text-purple-600" },
   };
 
   const statusInfo = status ? STATUS_LABELS[status] : null;
@@ -42,9 +43,19 @@ export default function StatusCard({
         <button
           onClick={onCheckIn}
           disabled={loading}
-          className="w-full py-5 rounded-2xl bg-ontime text-white text-xl font-bold shadow-md active:scale-95 transition disabled:opacity-50"
+          className="w-full py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xl font-bold shadow-lg shadow-emerald-600/20 active:scale-95 transition flex items-center justify-center gap-3 disabled:opacity-50"
         >
-          {loading ? t("submitting") : `✅ ${t("check_in")}`}
+          {loading ? (
+            <>
+              <IconRefresh className="w-6 h-6 animate-spin" />
+              <span>{t("submitting")}</span>
+            </>
+          ) : (
+            <>
+              <IconLogIn className="w-6 h-6" />
+              <span>{t("check_in")}</span>
+            </>
+          )}
         </button>
       )}
 
@@ -52,15 +63,28 @@ export default function StatusCard({
         <button
           onClick={onCheckOut}
           disabled={loading}
-          className="w-full py-5 rounded-2xl bg-absent text-white text-xl font-bold shadow-md active:scale-95 transition disabled:opacity-50"
+          className="w-full py-5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-xl font-bold shadow-lg shadow-rose-600/20 active:scale-95 transition flex items-center justify-center gap-3 disabled:opacity-50"
         >
-          {loading ? t("submitting") : `🚪 ${t("check_out")}`}
+          {loading ? (
+            <>
+              <IconRefresh className="w-6 h-6 animate-spin" />
+              <span>{t("submitting")}</span>
+            </>
+          ) : (
+            <>
+              <IconLogOut className="w-6 h-6" />
+              <span>{t("check_out")}</span>
+            </>
+          )}
         </button>
       )}
 
       {isCheckedIn && isCheckedOut && (
-        <div className="py-5 rounded-2xl bg-gray-100 text-gray-600 font-medium">
-          {t("day_completed")} ✔️
+        <div className="py-5 rounded-2xl bg-gray-50 border border-gray-200/80 text-gray-700 font-semibold flex items-center justify-center gap-2">
+          <span>{t("day_completed")}</span>
+          <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <IconCheck className="w-4 h-4" />
+          </span>
         </div>
       )}
     </div>
