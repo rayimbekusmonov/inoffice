@@ -23,24 +23,24 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { telegramId: 100000001n },
+    where: { telegramId: 8079703247n },
     update: {},
     create: {
-      telegramId: 100000001n, // PLACEHOLDER - real admin Telegram ID bilan almashtiring
-      fullName: "Admin Aliyev",
-      phoneNumber: "+998900000001",
+      telegramId: 8079703247n, // PLACEHOLDER - real admin Telegram ID bilan almashtiring
+      fullName: "Usmonov Rayimbek",
+      phoneNumber: "+998888617667",
       role: "ADMIN",
       branchId: branch.id,
     },
   });
 
   await prisma.user.upsert({
-    where: { telegramId: 100000002n },
+    where: { telegramId: 8668465768n },
     update: {},
     create: {
-      telegramId: 100000002n, // PLACEHOLDER - real xodim Telegram ID bilan almashtiring
-      fullName: "Xodim Karimov",
-      phoneNumber: "+998900000002",
+      telegramId: 8668465768n, // PLACEHOLDER - real xodim Telegram ID bilan almashtiring
+      fullName: "Sharifov Temur",
+      phoneNumber: "+998900979787",
       role: "EMPLOYEE",
       branchId: branch.id,
       workStartTime: new Date("1970-01-01T09:00:00Z"),
