@@ -22,11 +22,59 @@ export async function telegramLogin(req: Request, res: Response) {
   }
 
   const telegramId = BigInt(validated.user.id);
+  const tgUsername = validated.user.username || null;
+  const tgPhoto = validated.user.photo_url || null;
+  const startParam = validated.startParam || null;
 
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: { telegramId },
     include: { branch: true },
   });
+
+  // 1. Agar telegramId bo'yicha topilmasa va startParam (inviteToken) bilan kirgan bo'lsa
+  if (!user && startParam) {
+    const cleanToken = startParam.trim();
+    const matchedByToken = await prisma.user.findFirst({
+      where: { inviteToken: cleanToken },
+      include: { branch: true },
+    });
+
+    if (matchedByToken) {
+      user = await prisma.user.update({
+        where: { id: matchedByToken.id },
+        data: {
+          telegramId,
+          telegramUsername: tgUsername || matchedByToken.telegramUsername,
+          avatarUrl: matchedByToken.avatarUrl || tgPhoto,
+          inviteToken: null,
+        },
+        include: { branch: true },
+      });
+    }
+  }
+
+  // 2. Agar hali ham topilmasa va @username mavjud bo'lsa
+  if (!user && tgUsername) {
+    const matchedByUsername = await prisma.user.findFirst({
+      where: {
+        telegramUsername: { equals: tgUsername, mode: "insensitive" },
+        telegramId: null,
+      },
+      include: { branch: true },
+    });
+
+    if (matchedByUsername) {
+      user = await prisma.user.update({
+        where: { id: matchedByUsername.id },
+        data: {
+          telegramId,
+          telegramUsername: tgUsername,
+          avatarUrl: matchedByUsername.avatarUrl || tgPhoto,
+        },
+        include: { branch: true },
+      });
+    }
+  }
 
   if (!user) {
     return res.status(403).json({
@@ -40,8 +88,6 @@ export async function telegramLogin(req: Request, res: Response) {
   }
 
   // Telegram username va avatarUrl ni avtomatik sinxronizatsiya qilamiz
-  const tgUsername = validated.user.username || null;
-  const tgPhoto = validated.user.photo_url || null;
   const updateData: { telegramUsername?: string; avatarUrl?: string } = {};
 
   if (tgUsername && user.telegramUsername !== tgUsername) {
@@ -66,7 +112,7 @@ export async function telegramLogin(req: Request, res: Response) {
 
   const token = signJwt({
     userId: user.id.toString(),
-    telegramId: user.telegramId.toString(),
+    telegramId: (user.telegramId ?? telegramId).toString(),
     role: user.role,
     branchId: user.branchId ? user.branchId.toString() : null,
   });

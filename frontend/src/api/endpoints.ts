@@ -259,7 +259,9 @@ export async function deleteBranch(id: string, transferToBranchId?: string) {
 
 export interface AdminUser {
   id: string;
-  telegramId: string;
+  telegramId?: string | null;
+  telegramUsername?: string | null;
+  inviteToken?: string | null;
   fullName: string;
   nickname?: string | null;
   avatarUrl?: string | null;
@@ -280,13 +282,21 @@ export async function listUsers(branchId?: string) {
 }
 
 export async function createUser(payload: {
-  telegramId: string;
   fullName: string;
+  telegramId?: string;
+  telegramUsername?: string;
   phoneNumber?: string;
   role?: "ADMIN" | "EMPLOYEE";
   branchId?: string;
 }) {
-  const { data } = await apiClient.post("/admin/users", payload);
+  const { data } = await apiClient.post<{
+    id: string;
+    telegramId: string | null;
+    telegramUsername: string | null;
+    inviteToken: string | null;
+    fullName: string;
+    role: string;
+  }>("/admin/users", payload);
   return data;
 }
 

@@ -12,6 +12,7 @@ export interface TelegramUserPayload {
 export interface ValidatedInitData {
   user: TelegramUserPayload;
   authDate: number;
+  startParam?: string | null;
 }
 
 /**
@@ -103,5 +104,7 @@ export function validateTelegramInitData(
     return null;
   }
 
-  return { user, authDate };
+  const startParam = params.get("start_param") || null;
+
+  return { user, authDate, startParam };
 }

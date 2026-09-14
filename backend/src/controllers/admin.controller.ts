@@ -227,6 +227,7 @@ export async function listBranches(_req: Request, res: Response) {
 export async function createUser(req: Request, res: Response) {
   const {
     telegramId,
+    telegramUsername,
     fullName,
     phoneNumber,
     role,
@@ -236,24 +237,43 @@ export async function createUser(req: Request, res: Response) {
     gracePeriodMinutes,
   } = req.body;
 
-  if (!telegramId || !fullName) {
-    return res.status(400).json({ message: "telegramId va fullName talab qilinadi" });
+  if (!fullName || !fullName.trim()) {
+    return res.status(400).json({ message: "F.I.Sh (fullName) talab qilinadi" });
   }
 
-  // Takrorlanishni oldindan tekshirish
-  const existing = await prisma.user.findUnique({
-    where: { telegramId: BigInt(telegramId) },
-  });
-  if (existing) {
-    return res.status(409).json({
-      message: `Bu Telegram ID (${telegramId}) allaqachon tizimda ro'yxatdan o'tgan: ${existing.fullName}`,
+  const cleanUsername = telegramUsername
+    ? telegramUsername.replace(/^@/, "").trim()
+    : null;
+
+  let parsedTelegramId: bigint | null = null;
+  if (telegramId && String(telegramId).trim()) {
+    try {
+      parsedTelegramId = BigInt(String(telegramId).trim());
+    } catch {
+      return res.status(400).json({ message: "Noto'g'ri Telegram ID formati" });
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { telegramId: parsedTelegramId },
     });
+    if (existing) {
+      return res.status(409).json({
+        message: `Bu Telegram ID (${telegramId}) allaqachon tizimda ro'yxatdan o'tgan: ${existing.fullName}`,
+      });
+    }
   }
+
+  // Agar Telegram ID berilmagan bo'lsa, xavfsiz inviteToken generatsiya qilamiz
+  const inviteToken = !parsedTelegramId
+    ? `inv_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`
+    : null;
 
   const user = await prisma.user.create({
     data: {
-      telegramId: BigInt(telegramId),
-      fullName,
+      telegramId: parsedTelegramId,
+      telegramUsername: cleanUsername,
+      inviteToken,
+      fullName: fullName.trim(),
       phoneNumber: phoneNumber ?? null,
       role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE",
       branchId: branchId ? BigInt(branchId) : null,
@@ -267,7 +287,9 @@ export async function createUser(req: Request, res: Response) {
 
   return res.status(201).json({
     id: user.id.toString(),
-    telegramId: user.telegramId.toString(),
+    telegramId: user.telegramId ? user.telegramId.toString() : null,
+    telegramUsername: user.telegramUsername,
+    inviteToken: user.inviteToken,
     fullName: user.fullName,
     role: user.role,
   });
@@ -285,7 +307,9 @@ export async function listUsers(req: Request, res: Response) {
   return res.status(200).json(
     users.map((u) => ({
       id: u.id.toString(),
-      telegramId: u.telegramId.toString(),
+      telegramId: u.telegramId ? u.telegramId.toString() : null,
+      telegramUsername: u.telegramUsername,
+      inviteToken: u.inviteToken,
       fullName: u.fullName,
       nickname: u.nickname,
       avatarUrl: u.avatarUrl,
@@ -346,7 +370,9 @@ export async function updateUser(req: Request, res: Response) {
 
   return res.status(200).json({
     id: updated.id.toString(),
-    telegramId: updated.telegramId.toString(),
+    telegramId: updated.telegramId ? updated.telegramId.toString() : null,
+    telegramUsername: updated.telegramUsername,
+    inviteToken: updated.inviteToken,
     fullName: updated.fullName,
     nickname: updated.nickname,
     avatarUrl: updated.avatarUrl,
@@ -407,7 +433,7 @@ export async function listLeaveRequests(req: Request, res: Response) {
     requests.map((r) => ({
       id: r.id.toString(),
       employee: r.user.fullName,
-      employeeTelegramId: r.user.telegramId.toString(),
+      employeeTelegramId: r.user.telegramId ? r.user.telegramId.toString() : "",
       requestType: r.requestType,
       startDate: r.startDate,
       endDate: r.endDate,
@@ -456,7 +482,9 @@ export async function reviewLeaveRequest(req: Request, res: Response) {
       ? `✅ <b>So'rovingiz tasdiqlandi!</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nSiz ushbu davrda ishdan bo'sh (ta'tilda) hisoblanasiz.`
       : `❌ <b>So'rovingiz rad etildi.</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}${reasonText}\n\nBatafsil ma'lumot uchun administratoringizga murojaat qiling.`;
 
-  await sendTelegramMessage(leaveRequest.user.telegramId.toString(), messageText);
+  if (leaveRequest.user.telegramId) {
+    await sendTelegramMessage(leaveRequest.user.telegramId.toString(), messageText);
+  }
 
   return res.status(200).json({
     id: leaveRequest.id.toString(),

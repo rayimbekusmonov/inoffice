@@ -21,7 +21,7 @@ export async function getProfile(req: Request, res: Response) {
 
   return res.status(200).json({
     id: user.id.toString(),
-    telegramId: user.telegramId.toString(),
+    telegramId: user.telegramId ? user.telegramId.toString() : "",
     telegramUsername: user.telegramUsername,
     fullName: user.fullName,
     nickname: user.nickname,
@@ -71,7 +71,7 @@ export async function updateProfile(req: Request, res: Response) {
 
   return res.status(200).json({
     id: updated.id.toString(),
-    telegramId: updated.telegramId.toString(),
+    telegramId: updated.telegramId ? updated.telegramId.toString() : "",
     fullName: updated.fullName,
     nickname: updated.nickname,
     avatarUrl: updated.avatarUrl,
@@ -141,7 +141,7 @@ export async function getColleagues(req: Request, res: Response) {
       nickname: u.nickname,
       avatarUrl: u.avatarUrl,
       phoneNumber: u.phoneNumber,
-      telegramId: u.telegramId.toString(),
+      telegramId: u.telegramId ? u.telegramId.toString() : "",
       telegramUsername: u.telegramUsername,
       branchName: u.branch?.name ?? "Filialsiz",
       role: u.role,
