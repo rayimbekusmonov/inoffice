@@ -19,6 +19,7 @@ CREATE TABLE branches (
 CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
     telegram_id BIGINT UNIQUE NOT NULL,
+    telegram_username VARCHAR(100),
     full_name VARCHAR(100) NOT NULL,
     nickname VARCHAR(50),
     avatar_url VARCHAR(500),

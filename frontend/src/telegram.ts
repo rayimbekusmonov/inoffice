@@ -84,4 +84,29 @@ export function hideBackButton(callback: () => void) {
   backButton.hide();
 }
 
+/**
+ * Telegram ichida chat, bot yoki kanal havolasini ochish.
+ * Telegram WebApp ning rasmiy openTelegramLink funksiyasidan foydalanadi (sandboxdan chiqadi).
+ */
+export function openTelegramLink(url: string) {
+  const tg = getTelegramWebApp();
+  if (tg && typeof (tg as any).openTelegramLink === "function") {
+    (tg as any).openTelegramLink(url);
+  } else {
+    window.open(url, "_blank");
+  }
+}
+
+/**
+ * Tashqi havolalarni (masalan tel: yoki http) Telegram WebApp orqali xavfsiz ochish.
+ */
+export function openExternalLink(url: string) {
+  const tg = getTelegramWebApp();
+  if (tg && typeof (tg as any).openLink === "function") {
+    (tg as any).openLink(url);
+  } else {
+    window.location.href = url;
+  }
+}
+
 export {};

@@ -39,16 +39,28 @@ export async function telegramLogin(req: Request, res: Response) {
     return res.status(403).json({ message: "Sizning hisobingiz faol emas" });
   }
 
-  // Agar foydalanuvchida hali avatar bo'lmasa va Telegram'dan photo_url kelgan bo'lsa, saqlaymiz
-  if (!user.avatarUrl && validated.user.photo_url) {
+  // Telegram username va avatarUrl ni avtomatik sinxronizatsiya qilamiz
+  const tgUsername = validated.user.username || null;
+  const tgPhoto = validated.user.photo_url || null;
+  const updateData: { telegramUsername?: string; avatarUrl?: string } = {};
+
+  if (tgUsername && user.telegramUsername !== tgUsername) {
+    updateData.telegramUsername = tgUsername;
+    user.telegramUsername = tgUsername;
+  }
+  if (!user.avatarUrl && tgPhoto) {
+    updateData.avatarUrl = tgPhoto;
+    user.avatarUrl = tgPhoto;
+  }
+
+  if (Object.keys(updateData).length > 0) {
     try {
       await prisma.user.update({
         where: { id: user.id },
-        data: { avatarUrl: validated.user.photo_url },
+        data: updateData,
       });
-      user.avatarUrl = validated.user.photo_url;
     } catch (e) {
-      console.error("Telegram avatarUrl saqlashda xatolik:", e);
+      console.error("Telegram ma'lumotlarini sinxronlashtirishda xatolik:", e);
     }
   }
 
@@ -65,6 +77,7 @@ export async function telegramLogin(req: Request, res: Response) {
       id: user.id.toString(),
       fullName: user.fullName,
       nickname: user.nickname,
+      telegramUsername: user.telegramUsername,
       avatarUrl: user.avatarUrl,
       role: user.role,
       branch: user.branch

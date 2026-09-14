@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { getColleagues, ColleagueItem } from "../api/endpoints";
+import { openTelegramLink, openExternalLink } from "../telegram";
 import {
   IconUsers,
   IconSearch,
   IconRefresh,
   IconMapPin,
   IconSun,
+  IconCheck,
+  IconClose,
 } from "../components/Icons";
 
 export default function TeamDirectory() {
@@ -13,6 +16,10 @@ export default function TeamDirectory() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"ALL" | "IN_OFFICE" | "ON_LEAVE" | "OUT_OF_OFFICE">("ALL");
+
+  // Aloqa modali uchun tanlangan xodim
+  const [selectedColleague, setSelectedColleague] = useState<ColleagueItem | null>(null);
+  const [copiedPhone, setCopiedPhone] = useState(false);
 
   async function loadData() {
     setLoading(true);
@@ -40,6 +47,7 @@ export default function TeamDirectory() {
     const matchesSearch =
       c.fullName.toLowerCase().includes(q) ||
       (c.nickname && c.nickname.toLowerCase().includes(q)) ||
+      (c.telegramUsername && c.telegramUsername.toLowerCase().includes(q)) ||
       c.branchName.toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
@@ -49,6 +57,26 @@ export default function TeamDirectory() {
     if (filter === "OUT_OF_OFFICE") return c.status === "OUT_OF_OFFICE";
     return true;
   });
+
+  function handleOpenTelegram(c: ColleagueItem, e?: React.MouseEvent) {
+    if (e) e.stopPropagation();
+    if (c.telegramUsername) {
+      openTelegramLink(`https://t.me/${c.telegramUsername}`);
+    } else {
+      openTelegramLink(`https://t.me/user?id=${c.telegramId}`);
+    }
+  }
+
+  function handleCallPhone(phoneNumber: string, e?: React.MouseEvent) {
+    if (e) e.stopPropagation();
+    openExternalLink(`tel:${phoneNumber}`);
+  }
+
+  function handleCopyPhone(phone: string) {
+    navigator.clipboard?.writeText(phone);
+    setCopiedPhone(true);
+    setTimeout(() => setCopiedPhone(false), 2500);
+  }
 
   return (
     <div className="max-w-xl mx-auto p-4 pb-24 space-y-4">
@@ -129,7 +157,7 @@ export default function TeamDirectory() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Ism, taxallus yoki filial bo'yicha qidiruv..."
+          placeholder="Ism, taxallus, username yoki filial bo'yicha qidiruv..."
           className="w-full bg-white border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs transition-all"
         />
         {search && (
@@ -205,7 +233,8 @@ export default function TeamDirectory() {
           {filtered.map((c) => (
             <div
               key={c.id}
-              className="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-xs hover:border-indigo-100 transition-all flex items-center justify-between gap-3"
+              onClick={() => setSelectedColleague(c)}
+              className="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-xs hover:border-indigo-200 hover:shadow-sm cursor-pointer transition-all flex items-center justify-between gap-3"
             >
               {/* Avatar + Info */}
               <div className="flex items-center gap-3 min-w-0">
@@ -252,7 +281,7 @@ export default function TeamDirectory() {
                       </span>
                     )}
                     {c.nickname && (
-                      <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
+                      <span className="text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">
                         @{c.nickname}
                       </span>
                     )}
@@ -291,32 +320,142 @@ export default function TeamDirectory() {
                   </span>
                 )}
 
-                {/* Quick Telegram message button */}
-                {c.telegramId && !c.isSelf && (
-                  <a
-                    href={`tg://user?id=${c.telegramId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-600 flex items-center justify-center transition-colors shadow-xs"
+                {/* To'g'ridan-to'g'ri Telegram chat ochish tugmasi */}
+                {!c.isSelf && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenTelegram(c, e)}
+                    className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-600 flex items-center justify-center transition-all shadow-xs"
                     title="Telegramda yozish"
                   >
                     💬
-                  </a>
-                )}
-
-                {/* Quick Phone call button */}
-                {c.phoneNumber && !c.isSelf && (
-                  <a
-                    href={`tel:${c.phoneNumber}`}
-                    className="w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center transition-colors shadow-xs"
-                    title="Qo'ng'iroq qilish"
-                  >
-                    📞
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Aloqa / Contact Modal */}
+      {selectedColleague && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[100] flex items-end sm:items-center justify-center sm:p-4"
+          onClick={() => setSelectedColleague(null)}
+        >
+          <div
+            className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 space-y-5 animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                {selectedColleague.avatarUrl ? (
+                  <img
+                    src={selectedColleague.avatarUrl}
+                    alt={selectedColleague.fullName}
+                    className="w-14 h-14 rounded-full object-cover border-2 border-indigo-100 shadow-sm"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 text-white font-bold text-xl flex items-center justify-center shadow-sm">
+                    {selectedColleague.fullName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h3 className="font-bold text-gray-900 text-base">
+                    {selectedColleague.fullName}
+                  </h3>
+                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                    {selectedColleague.nickname && (
+                      <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                        @{selectedColleague.nickname}
+                      </span>
+                    )}
+                    <span className="text-xs text-gray-400">
+                      {selectedColleague.branchName}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedColleague(null)}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold transition-colors"
+              >
+                <IconClose className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Status Card */}
+            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between">
+              <span className="text-xs text-gray-500 font-medium">Bugungi holati:</span>
+              {selectedColleague.status === "IN_OFFICE" && (
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Ofisda
+                </span>
+              )}
+              {selectedColleague.status === "ON_LEAVE" && (
+                <span className="text-xs font-bold text-purple-700 bg-purple-100/70 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                  <IconSun className="w-3.5 h-3.5" />
+                  Ta'tilda
+                </span>
+              )}
+              {selectedColleague.status === "OUT_OF_OFFICE" && (
+                <span className="text-xs font-medium text-gray-600 bg-gray-200/70 px-2.5 py-1 rounded-full">
+                  Ofisda emas
+                </span>
+              )}
+            </div>
+
+            {/* Aloqa Tugmalari */}
+            <div className="space-y-2.5">
+              {/* Telegramda yozish (bosh aloqa yo'li) */}
+              <button
+                type="button"
+                onClick={() => handleOpenTelegram(selectedColleague)}
+                className="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 active:scale-[0.99] text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-sky-500/20 transition-all text-sm"
+              >
+                <span className="text-lg">💬</span>
+                <span>Telegram orqali bog'lanish</span>
+              </button>
+
+              {/* Agar telefon raqami ixtiyoriy kiritilgan bo'lsa */}
+              {selectedColleague.phoneNumber ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCallPhone(selectedColleague.phoneNumber!)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold py-3 px-3 rounded-2xl border border-emerald-200 transition-colors text-xs"
+                  >
+                    <span>📞</span>
+                    <span>Qo'ng'iroq qilish</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyPhone(selectedColleague.phoneNumber!)}
+                    className="flex items-center justify-center gap-1.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-3 rounded-2xl border border-gray-200 transition-colors text-xs"
+                  >
+                    {copiedPhone ? (
+                      <>
+                        <IconCheck className="w-3.5 h-3.5 text-green-600" />
+                        <span className="text-green-600 font-semibold">Nusxalandi!</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>📋</span>
+                        <span>Nusxalash</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[11px] text-gray-400 text-center pt-1">
+                  💡 Bu xodim telefon raqamini ko'rsatmagan. Telegram chat orqali bepul audio qo'ng'iroq qilishingiz yoki yozishingiz mumkin.
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

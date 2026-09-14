@@ -22,6 +22,7 @@ export async function getProfile(req: Request, res: Response) {
   return res.status(200).json({
     id: user.id.toString(),
     telegramId: user.telegramId.toString(),
+    telegramUsername: user.telegramUsername,
     fullName: user.fullName,
     nickname: user.nickname,
     avatarUrl: user.avatarUrl,
@@ -141,6 +142,7 @@ export async function getColleagues(req: Request, res: Response) {
       avatarUrl: u.avatarUrl,
       phoneNumber: u.phoneNumber,
       telegramId: u.telegramId.toString(),
+      telegramUsername: u.telegramUsername,
       branchName: u.branch?.name ?? "Filialsiz",
       role: u.role,
       status,

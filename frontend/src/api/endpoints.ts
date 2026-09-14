@@ -4,6 +4,7 @@ export interface AuthUser {
   id: string;
   fullName: string;
   nickname?: string | null;
+  telegramUsername?: string | null;
   avatarUrl?: string | null;
   role: "ADMIN" | "EMPLOYEE";
   branch: { id: string; name: string } | null;
@@ -41,6 +42,7 @@ export async function checkOut() {
 export interface UserProfile {
   id: string;
   telegramId: string;
+  telegramUsername?: string | null;
   fullName: string;
   nickname: string | null;
   avatarUrl: string | null;
@@ -85,6 +87,7 @@ export interface ColleagueItem {
   avatarUrl: string | null;
   phoneNumber: string | null;
   telegramId: string;
+  telegramUsername?: string | null;
   branchName: string;
   role: "ADMIN" | "EMPLOYEE";
   status: "IN_OFFICE" | "OUT_OF_OFFICE" | "ON_LEAVE";
