@@ -14,3 +14,14 @@ export const uploadSelfie = multer({
     cb(null, true);
   },
 });
+
+export const uploadAvatar = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Faqat rasm fayllariga ruxsat berilgan (avatar)"));
+    }
+    cb(null, true);
+  },
+});

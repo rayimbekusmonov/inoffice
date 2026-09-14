@@ -18,12 +18,14 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminBranches from "./pages/AdminBranches";
 import AdminUsers from "./pages/AdminUsers";
 import AdminLeaveRequests from "./pages/AdminLeaveRequests";
+import { UserProfile } from "./pages/UserProfile";
 import {
   IconHome,
   IconLeave,
   IconDashboard,
   IconBranches,
   IconUsers,
+  IconUser,
 } from "./components/Icons";
 
 /** Telegram BackButton ni navigatsiyaga ulash (BrowserRouter ichida bo'lishi kerak) */
@@ -114,6 +116,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<EmployeeHome />} />
             <Route path="/leave" element={<LeaveRequestPage />} />
+            <Route path="/profile" element={<UserProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         ) : (
@@ -122,6 +125,7 @@ export default function App() {
             <Route path="/branches" element={<AdminBranches />} />
             <Route path="/users" element={<AdminUsers />} />
             <Route path="/leave-requests" element={<AdminLeaveRequests />} />
+            <Route path="/profile" element={<UserProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
@@ -136,12 +140,14 @@ function BottomNav({ role }: { role: "ADMIN" | "EMPLOYEE" }) {
   const employeeLinks = [
     { to: "/", label: "Bosh sahifa", Icon: IconHome },
     { to: "/leave", label: "Ruxsat", Icon: IconLeave },
+    { to: "/profile", label: "Profil", Icon: IconUser },
   ];
   const adminLinks = [
     { to: "/", label: "Dashboard", Icon: IconDashboard },
     { to: "/branches", label: "Filiallar", Icon: IconBranches },
     { to: "/users", label: "Xodimlar", Icon: IconUsers },
     { to: "/leave-requests", label: "So'rovlar", Icon: IconLeave },
+    { to: "/profile", label: "Profil", Icon: IconUser },
   ];
   const links = role === "EMPLOYEE" ? employeeLinks : adminLinks;
 

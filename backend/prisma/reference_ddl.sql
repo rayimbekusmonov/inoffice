@@ -20,6 +20,8 @@ CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
     telegram_id BIGINT UNIQUE NOT NULL,
     full_name VARCHAR(100) NOT NULL,
+    nickname VARCHAR(50),
+    avatar_url VARCHAR(500),
     phone_number VARCHAR(20),
     role VARCHAR(20) NOT NULL DEFAULT 'EMPLOYEE', -- 'ADMIN', 'EMPLOYEE'
     branch_id BIGINT REFERENCES branches(id) ON DELETE SET NULL,

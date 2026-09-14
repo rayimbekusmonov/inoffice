@@ -89,6 +89,8 @@ export async function dashboardToday(req: Request, res: Response) {
     return {
       id: uid,
       fullName: emp.fullName,
+      nickname: emp.nickname,
+      avatarUrl: emp.avatarUrl,
       phoneNumber: emp.phoneNumber,
       branchName: emp.branch?.name ?? "Filialsiz",
       branchId: emp.branchId ? emp.branchId.toString() : null,
@@ -285,6 +287,8 @@ export async function listUsers(req: Request, res: Response) {
       id: u.id.toString(),
       telegramId: u.telegramId.toString(),
       fullName: u.fullName,
+      nickname: u.nickname,
+      avatarUrl: u.avatarUrl,
       role: u.role,
       isActive: u.isActive,
       phoneNumber: u.phoneNumber,
@@ -301,6 +305,8 @@ export async function updateUser(req: Request, res: Response) {
   const { id } = req.params;
   const {
     fullName,
+    nickname,
+    avatarUrl,
     phoneNumber,
     role,
     branchId,
@@ -319,6 +325,8 @@ export async function updateUser(req: Request, res: Response) {
     where: { id: BigInt(id) },
     data: {
       ...(fullName !== undefined && { fullName }),
+      ...(nickname !== undefined && { nickname }),
+      ...(avatarUrl !== undefined && { avatarUrl }),
       ...(phoneNumber !== undefined && { phoneNumber }),
       ...(role !== undefined && { role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE" }),
       ...(branchId !== undefined && { branchId: branchId ? BigInt(branchId) : null }),
@@ -340,6 +348,8 @@ export async function updateUser(req: Request, res: Response) {
     id: updated.id.toString(),
     telegramId: updated.telegramId.toString(),
     fullName: updated.fullName,
+    nickname: updated.nickname,
+    avatarUrl: updated.avatarUrl,
     role: updated.role,
     isActive: updated.isActive,
     phoneNumber: updated.phoneNumber,

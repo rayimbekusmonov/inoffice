@@ -26,6 +26,7 @@ export default function AdminUsers() {
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [editForm, setEditForm] = useState({
     fullName: "",
+    nickname: "",
     branchId: "",
     role: "EMPLOYEE" as "ADMIN" | "EMPLOYEE",
     isActive: true,
@@ -79,6 +80,7 @@ export default function AdminUsers() {
     setEditingUser(user);
     setEditForm({
       fullName: user.fullName,
+      nickname: user.nickname || "",
       branchId: user.branch?.id ?? "",
       role: user.role,
       isActive: user.isActive,
@@ -98,6 +100,7 @@ export default function AdminUsers() {
     try {
       await updateUser(editingUser.id, {
         fullName: editForm.fullName,
+        nickname: editForm.nickname.trim() || undefined,
         branchId: editForm.branchId || null,
         role: editForm.role,
         isActive: editForm.isActive,
@@ -236,12 +239,32 @@ export default function AdminUsers() {
             }`}
           >
             <div className="flex justify-between items-start gap-2">
-              <div className="min-w-0">
-                <p className="font-semibold text-gray-800 text-sm truncate">{u.fullName}</p>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {u.branch?.name ?? "Filial biriktirilmagan"}
-                </p>
-                <p className="text-xs text-gray-300 mt-0.5">ID: {u.telegramId}</p>
+              <div className="flex items-center gap-3 min-w-0">
+                {u.avatarUrl ? (
+                  <img
+                    src={u.avatarUrl}
+                    alt={u.fullName}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-200"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                    {u.fullName.charAt(0)}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <p className="font-semibold text-gray-800 text-sm truncate">{u.fullName}</p>
+                    {u.nickname && (
+                      <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0">
+                        @{u.nickname}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {u.branch?.name ?? "Filial biriktirilmagan"}
+                  </p>
+                  <p className="text-xs text-gray-300 mt-0.5">ID: {u.telegramId}</p>
+                </div>
               </div>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <span
@@ -313,6 +336,17 @@ export default function AdminUsers() {
                 <input
                   value={editForm.fullName}
                   onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Taxallus / Nikneym (@)</label>
+                <input
+                  value={editForm.nickname}
+                  onChange={(e) => setEditForm((f) => ({ ...f, nickname: e.target.value }))}
+                  placeholder="masalan: aziz_dev"
+                  maxLength={50}
                   className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
               </div>

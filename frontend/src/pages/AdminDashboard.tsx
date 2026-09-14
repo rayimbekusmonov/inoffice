@@ -82,7 +82,8 @@ export default function AdminDashboard() {
   const filteredRecords = records.filter((r) => {
     const matchesSearch =
       r.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      r.branchName.toLowerCase().includes(search.toLowerCase());
+      r.branchName.toLowerCase().includes(search.toLowerCase()) ||
+      (r.nickname && r.nickname.toLowerCase().includes(search.toLowerCase()));
 
     if (!matchesSearch) return false;
 
@@ -277,11 +278,26 @@ export default function AdminDashboard() {
             filteredRecords.map((r) => (
               <div key={r.id} className="py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                    {r.fullName.charAt(0)}
-                  </div>
+                  {r.avatarUrl ? (
+                    <img
+                      src={r.avatarUrl}
+                      alt={r.fullName}
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200 shadow-xs"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                      {r.fullName.charAt(0)}
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-gray-800 truncate">{r.fullName}</p>
+                    <div className="flex items-center gap-1.5 truncate">
+                      <p className="text-xs font-bold text-gray-800 truncate">{r.fullName}</p>
+                      {r.nickname && (
+                        <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-100 shrink-0">
+                          @{r.nickname}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-gray-400 flex items-center gap-1 truncate">
                       <IconMapPin className="w-3 h-3 text-gray-400 shrink-0" />
                       <span>{r.branchName}</span>

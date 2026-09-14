@@ -3,6 +3,8 @@ import { apiClient } from "./client";
 export interface AuthUser {
   id: string;
   fullName: string;
+  nickname?: string | null;
+  avatarUrl?: string | null;
   role: "ADMIN" | "EMPLOYEE";
   branch: { id: string; name: string } | null;
 }
@@ -33,6 +35,45 @@ export async function checkIn(payload: {
 
 export async function checkOut() {
   const { data } = await apiClient.post("/attendance/check-out");
+  return data;
+}
+
+export interface UserProfile {
+  id: string;
+  telegramId: string;
+  fullName: string;
+  nickname: string | null;
+  avatarUrl: string | null;
+  phoneNumber: string | null;
+  role: "ADMIN" | "EMPLOYEE";
+  workStartTime: string | null;
+  workEndTime: string | null;
+  gracePeriodMinutes: number;
+  branch: { id: string; name: string; radiusMeters: number } | null;
+}
+
+export async function getProfile() {
+  const { data } = await apiClient.get<UserProfile>("/user/profile");
+  return data;
+}
+
+export async function updateProfile(payload: {
+  fullName?: string;
+  nickname?: string;
+  phoneNumber?: string;
+}) {
+  const { data } = await apiClient.patch<UserProfile>("/user/profile", payload);
+  return data;
+}
+
+export async function uploadAvatar(file: Blob) {
+  const form = new FormData();
+  form.append("avatar", file, "avatar.jpg");
+  const { data } = await apiClient.post<{ message: string; avatarUrl: string }>(
+    "/user/profile/avatar",
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
   return data;
 }
 
@@ -99,6 +140,8 @@ export async function submitLeaveRequest(payload: {
 export interface TodayAttendanceRecord {
   id: string;
   fullName: string;
+  nickname?: string | null;
+  avatarUrl?: string | null;
   phoneNumber: string | null;
   branchName: string;
   branchId: string | null;
@@ -173,6 +216,8 @@ export interface AdminUser {
   id: string;
   telegramId: string;
   fullName: string;
+  nickname?: string | null;
+  avatarUrl?: string | null;
   role: "ADMIN" | "EMPLOYEE";
   isActive: boolean;
   phoneNumber: string | null;
@@ -204,6 +249,8 @@ export async function updateUser(
   id: string,
   payload: {
     fullName?: string;
+    nickname?: string;
+    avatarUrl?: string;
     phoneNumber?: string;
     role?: "ADMIN" | "EMPLOYEE";
     branchId?: string | null;
