@@ -21,6 +21,7 @@ import AdminLeaveRequests from "./pages/AdminLeaveRequests";
 import { UserProfile } from "./pages/UserProfile";
 import TeamDirectory from "./pages/TeamDirectory";
 import { LanguageProvider, useLanguage } from "./i18n/LanguageContext";
+import { AdminModeProvider, useAdminMode } from "./context/AdminModeContext";
 import {
   IconHome,
   IconLeave,
@@ -112,33 +113,63 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      <BrowserRouter>
-        <TelegramBackButtonManager />
-        <div className="min-h-screen pb-20 bg-gray-50 relative">
-          {user.role === "EMPLOYEE" ? (
-            <Routes>
-              <Route path="/" element={<EmployeeHome />} />
-              <Route path="/team" element={<TeamDirectory />} />
-              <Route path="/leave" element={<LeaveRequestPage />} />
-              <Route path="/profile" element={<UserProfile />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          ) : (
-            <Routes>
-              <Route path="/" element={<AdminDashboard />} />
-              <Route path="/branches" element={<AdminBranches />} />
-              <Route path="/users" element={<AdminUsers />} />
-              <Route path="/leave-requests" element={<AdminLeaveRequests />} />
-              <Route path="/profile" element={<UserProfile />} />
-              <Route path="/team" element={<TeamDirectory />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          )}
-
-          <BottomNav role={user.role} />
-        </div>
-      </BrowserRouter>
+      <AdminModeProvider isAdminUser={user.role === "ADMIN"}>
+        <BrowserRouter>
+          <TelegramBackButtonManager />
+          <AppContent user={user} />
+        </BrowserRouter>
+      </AdminModeProvider>
     </LanguageProvider>
+  );
+}
+
+function AppContent({ user }: { user: AuthUser }) {
+  const { adminMode, setAdminMode, isAdminUser } = useAdminMode();
+  const { t } = useLanguage();
+
+  const isEffectiveEmployee = user.role === "EMPLOYEE" || adminMode === "EMPLOYEE";
+
+  return (
+    <div className="min-h-screen pb-20 bg-gray-50 relative">
+      {/* Agar Admin bo'lsa va Xodim rejimida tursa, yuqorida boshqaruv banneri */}
+      {isAdminUser && adminMode === "EMPLOYEE" && (
+        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white px-3.5 py-2.5 flex items-center justify-between text-xs shadow-md sticky top-0 z-50">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <span>👤</span>
+            <span>{t("admin_in_employee_mode_notice")}</span>
+          </div>
+          <button
+            onClick={() => setAdminMode("ADMIN")}
+            className="px-3 py-1 bg-white text-blue-700 hover:bg-blue-50 active:scale-95 rounded-xl font-bold shadow-xs transition flex items-center gap-1 text-[11px]"
+          >
+            <span>👑</span>
+            <span>{t("switch_to_admin_mode")}</span>
+          </button>
+        </div>
+      )}
+
+      {isEffectiveEmployee ? (
+        <Routes>
+          <Route path="/" element={<EmployeeHome />} />
+          <Route path="/team" element={<TeamDirectory />} />
+          <Route path="/leave" element={<LeaveRequestPage />} />
+          <Route path="/profile" element={<UserProfile />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      ) : (
+        <Routes>
+          <Route path="/" element={<AdminDashboard />} />
+          <Route path="/branches" element={<AdminBranches />} />
+          <Route path="/users" element={<AdminUsers />} />
+          <Route path="/leave-requests" element={<AdminLeaveRequests />} />
+          <Route path="/profile" element={<UserProfile />} />
+          <Route path="/team" element={<TeamDirectory />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      )}
+
+      <BottomNav role={isEffectiveEmployee ? "EMPLOYEE" : "ADMIN"} />
+    </div>
   );
 }
 

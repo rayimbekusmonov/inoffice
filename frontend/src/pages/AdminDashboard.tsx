@@ -13,6 +13,7 @@ import {
   IconMapPin,
 } from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAdminMode } from "../context/AdminModeContext";
 
 const now = new Date();
 const MONTHS_UZ = [
@@ -26,6 +27,7 @@ const MONTHS_RU = [
 
 export default function AdminDashboard() {
   const { t, language } = useLanguage();
+  const { setAdminMode } = useAdminMode();
   const [data, setData] = useState<DashboardTodayData | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -134,14 +136,25 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <button
-          onClick={loadData}
-          disabled={loading}
-          className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-xs hover:bg-gray-50 active:scale-95 transition-all disabled:opacity-60"
-        >
-          <IconRefresh className={`w-3.5 h-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
-          <span>{t("refresh")}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setAdminMode("EMPLOYEE")}
+            className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-2.5 py-2 rounded-xl shadow-xs active:scale-95 transition-all"
+            title={t("my_attendance_btn")}
+          >
+            <span>👤</span>
+            <span className="hidden sm:inline">{t("my_attendance_btn")}</span>
+          </button>
+
+          <button
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 px-3 py-2 rounded-xl shadow-xs hover:bg-gray-50 active:scale-95 transition-all disabled:opacity-60"
+          >
+            <IconRefresh className={`w-3.5 h-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
+            <span>{t("refresh")}</span>
+          </button>
+        </div>
       </div>
 
       {/* Kutilayotgan ta'til arizalari ogohlantirish banneri */}

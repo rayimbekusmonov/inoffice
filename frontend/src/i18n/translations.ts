@@ -246,6 +246,13 @@ export const translations = {
     radius_text: "radius",
     on_leave_legend: "Ta'tilda / Ruxsatda",
     early_return_notice: "Agar rejadan tashqari ishga chiqqan bo'lsangiz, quyidagi tugma orqali ishni boshlashingiz mumkin:",
+    admin_mode_label: "Foydalanish rejimi",
+    admin_mode_desc: "Admin boshqaruvi yoki shaxsiy davomat (xodim rejimi)",
+    mode_admin: "👑 Admin paneli",
+    mode_employee: "👤 Mening davomatim",
+    admin_in_employee_mode_notice: "Siz shaxsiy davomat rejimidasiz",
+    switch_to_admin_mode: "Admin panelga qaytish",
+    my_attendance_btn: "👤 Mening davomatim",
   },
 
   ru: {
@@ -493,6 +500,13 @@ export const translations = {
     radius_text: "радиус",
     on_leave_legend: "В отпуске / отгуле",
     early_return_notice: "Если вы внепланово вышли на работу, вы можете отметить начало работы кнопкой ниже:",
+    admin_mode_label: "Режим использования",
+    admin_mode_desc: "Панель администратора или личная посещаемость",
+    mode_admin: "👑 Админ-панель",
+    mode_employee: "👤 Моя посещаемость",
+    admin_in_employee_mode_notice: "Вы в режиме личной посещаемости",
+    switch_to_admin_mode: "Вернуться в админку",
+    my_attendance_btn: "👤 Моя посещаемость",
   },
 };
 
