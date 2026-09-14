@@ -327,7 +327,7 @@ export function UserProfile() {
                 type="text"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="aziz_dev"
+                placeholder="username"
                 maxLength={50}
                 className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl pl-8 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
               />

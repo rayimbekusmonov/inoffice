@@ -345,7 +345,7 @@ export default function AdminUsers() {
                 <input
                   value={editForm.nickname}
                   onChange={(e) => setEditForm((f) => ({ ...f, nickname: e.target.value }))}
-                  placeholder="masalan: aziz_dev"
+                  placeholder="username"
                   maxLength={50}
                   className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
