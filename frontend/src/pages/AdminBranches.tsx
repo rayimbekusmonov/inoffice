@@ -13,6 +13,7 @@ import {
   IconMapPin,
   IconClose,
 } from "../components/Icons";
+import LocationPickerMap from "../components/LocationPickerMap";
 
 export default function AdminBranches() {
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -185,36 +186,23 @@ export default function AdminBranches() {
           className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
         />
 
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            value={latitude}
-            onChange={(e) => setLatitude(e.target.value)}
-            placeholder="Kenglik (Latitude)"
-            type="number"
-            step="any"
-            className="border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
-          />
-          <input
-            value={longitude}
-            onChange={(e) => setLongitude(e.target.value)}
-            placeholder="Uzunlik (Longitude)"
-            type="number"
-            step="any"
-            className="border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
+        {/* Interaktiv Xarita & Manzil Qidiruv & Smart Paste */}
+        <div className="space-y-1 pt-1">
+          <label className="text-xs font-semibold text-gray-700 block">
+            Filial joylashuvini belgilang:
+          </label>
+          <LocationPickerMap
+            latitude={latitude ? parseFloat(latitude) : null}
+            longitude={longitude ? parseFloat(longitude) : null}
+            radiusMeters={parseInt(radius, 10) || 50}
+            onChange={(lat, lng) => {
+              setLatitude(String(lat));
+              setLongitude(String(lng));
+            }}
           />
         </div>
 
-        <button
-          type="button"
-          onClick={() => useCurrentLocation(false)}
-          disabled={locLoading}
-          className="w-full text-xs text-blue-600 font-medium py-2.5 border border-blue-200 rounded-xl bg-blue-50/50 hover:bg-blue-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5"
-        >
-          <IconMapPin className="w-4 h-4 text-blue-600" />
-          <span>{locLoading ? "GPS aniqlanmoqda..." : "Joriy joylashuvni (GPS) olish"}</span>
-        </button>
-
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pt-1">
           <input
             value={radius}
             onChange={(e) => setRadius(e.target.value)}
@@ -317,38 +305,21 @@ export default function AdminBranches() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Kenglik (Lat)</label>
-                  <input
-                    value={editLat}
-                    onChange={(e) => setEditLat(e.target.value)}
-                    type="number"
-                    step="any"
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Uzunlik (Lng)</label>
-                  <input
-                    value={editLng}
-                    onChange={(e) => setEditLng(e.target.value)}
-                    type="number"
-                    step="any"
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
+              {/* Interaktiv Xarita & Manzil Qidiruv & Smart Paste */}
+              <div className="space-y-1 pt-1">
+                <label className="text-xs font-semibold text-gray-700 block">
+                  Filial joylashuvini belgilang:
+                </label>
+                <LocationPickerMap
+                  latitude={editLat ? parseFloat(editLat) : null}
+                  longitude={editLng ? parseFloat(editLng) : null}
+                  radiusMeters={parseInt(editRadius, 10) || 50}
+                  onChange={(lat, lng) => {
+                    setEditLat(String(lat));
+                    setEditLng(String(lng));
+                  }}
+                />
               </div>
-
-              <button
-                type="button"
-                onClick={() => useCurrentLocation(true)}
-                disabled={locLoading}
-                className="w-full text-xs text-blue-600 font-medium py-2.5 border border-blue-200 rounded-xl bg-blue-50/50 hover:bg-blue-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5"
-              >
-                <IconMapPin className="w-4 h-4 text-blue-600" />
-                <span>{locLoading ? "GPS aniqlanmoqda..." : "Joriy joylashuvni (GPS) olish"}</span>
-              </button>
 
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">Ruxsat radiusi (metr)</label>
