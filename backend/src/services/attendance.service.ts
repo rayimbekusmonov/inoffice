@@ -202,7 +202,7 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
   const end = new Date(Date.UTC(year, month, 1));
 
   const today = getTodayDateUz();
-  const [records, approvedLeaveToday] = await Promise.all([
+  const [records, approvedLeaveToday, approvedLeavesInMonth] = await Promise.all([
     prisma.attendance.findMany({
       where: {
         userId,
@@ -217,6 +217,15 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
         startDate: { lte: today },
         endDate: { gte: today },
       },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        userId,
+        status: "APPROVED",
+        startDate: { lt: end },
+        endDate: { gte: start },
+      },
+      orderBy: { startDate: "asc" },
     }),
   ]);
 
@@ -256,5 +265,12 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
           reason: approvedLeaveToday.reason,
         }
       : null,
+    approvedLeaves: approvedLeavesInMonth.map((l) => ({
+      id: l.id.toString(),
+      requestType: l.requestType,
+      startDate: l.startDate,
+      endDate: l.endDate,
+      reason: l.reason,
+    })),
   };
 }

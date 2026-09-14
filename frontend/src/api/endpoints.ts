@@ -116,6 +116,14 @@ export interface ApprovedLeaveToday {
   reason: string | null;
 }
 
+export interface ApprovedLeaveItem {
+  id: string;
+  requestType: "SICK" | "VACATION" | "PERSONAL";
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+}
+
 export async function getMySummary(month: number, year: number) {
   const { data } = await apiClient.get<{
     days: AttendanceDay[];
@@ -128,6 +136,7 @@ export async function getMySummary(month: number, year: number) {
       absentDays: number;
     };
     approvedLeaveToday?: ApprovedLeaveToday | null;
+    approvedLeaves?: ApprovedLeaveItem[];
   }>("/attendance/my-summary", { params: { month, year } });
   return data;
 }

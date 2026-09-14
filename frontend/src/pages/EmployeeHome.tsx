@@ -8,6 +8,7 @@ import {
   getMySummary,
   AttendanceDay,
   ApprovedLeaveToday,
+  ApprovedLeaveItem,
 } from "../api/endpoints";
 import { hapticError, hapticSuccess } from "../telegram";
 import { IconSun } from "../components/Icons";
@@ -23,6 +24,7 @@ export default function EmployeeHome() {
   const [days, setDays] = useState<AttendanceDay[]>([]);
   const [today, setToday] = useState<AttendanceDay | null>(null);
   const [approvedLeaveToday, setApprovedLeaveToday] = useState<ApprovedLeaveToday | null>(null);
+  const [approvedLeaves, setApprovedLeaves] = useState<ApprovedLeaveItem[]>([]);
 
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
@@ -31,6 +33,7 @@ export default function EmployeeHome() {
     const data = await getMySummary(month, year);
     setDays(data.days);
     setApprovedLeaveToday(data.approvedLeaveToday || null);
+    setApprovedLeaves(data.approvedLeaves || []);
     const todayIso = now.toISOString().slice(0, 10);
     const todayRecord = data.days.find((d) => d.attendanceDate.slice(0, 10) === todayIso);
     setToday(todayRecord || null);
@@ -100,8 +103,8 @@ export default function EmployeeHome() {
         </div>
       )}
 
-      {/* Agar bugun tasdiqlangan ta'tilda bo'lsa */}
-      {approvedLeaveToday ? (
+      {/* Agar bugun tasdiqlangan ta'tilda bo'lsa va hali check-in qilmagan bo'lsa */}
+      {approvedLeaveToday && !today?.checkInTime && (
         <div className="bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 border border-purple-200/80 rounded-2xl p-5 shadow-xs space-y-2.5 text-center">
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-2xl mx-auto flex items-center justify-center shadow-xs">
             <IconSun className="w-6 h-6 text-purple-600" />
@@ -113,21 +116,25 @@ export default function EmployeeHome() {
           <div className="pt-2 text-xs font-semibold text-purple-700">
             {t("happy_day_off")}
           </div>
+          <p className="text-[11px] text-gray-500 pt-1 border-t border-purple-100">
+            {t("early_return_notice")}
+          </p>
         </div>
-      ) : (
-        <StatusCard
-          isCheckedIn={!!today?.checkInTime}
-          isCheckedOut={!!today?.checkOutTime}
-          status={today?.status}
-          onCheckIn={requestCheckIn}
-          onCheckOut={handleCheckOut}
-          loading={loading}
-        />
       )}
+
+      {/* Davomat holati kartasi (har doim ochiq: xodim ta'tilda bo'lsa ham ishga kelsa check-in qila oladi) */}
+      <StatusCard
+        isCheckedIn={!!today?.checkInTime}
+        isCheckedOut={!!today?.checkOutTime}
+        status={today?.status}
+        onCheckIn={requestCheckIn}
+        onCheckOut={handleCheckOut}
+        loading={loading}
+      />
 
       <div>
         <h2 className="text-sm font-semibold text-gray-500 mb-2">{t("this_month")}</h2>
-        <MonthCalendar days={days} month={month} year={year} />
+        <MonthCalendar days={days} month={month} year={year} approvedLeaves={approvedLeaves} />
       </div>
 
       {showCamera && (

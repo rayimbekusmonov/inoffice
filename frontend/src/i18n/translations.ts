@@ -244,6 +244,8 @@ export const translations = {
     gps_error: "GPS joylashuvni aniqlab bo'lmadi. Qurilmada geolokatsiya yoqilganligini tekshiring.",
     meter_short: "m",
     radius_text: "radius",
+    on_leave_legend: "Ta'tilda / Ruxsatda",
+    early_return_notice: "Agar rejadan tashqari ishga chiqqan bo'lsangiz, quyidagi tugma orqali ishni boshlashingiz mumkin:",
   },
 
   ru: {
@@ -489,6 +491,8 @@ export const translations = {
     gps_error: "Не удалось определить GPS координаты. Убедитесь, что геолокация включена на устройстве.",
     meter_short: "м",
     radius_text: "радиус",
+    on_leave_legend: "В отпуске / отгуле",
+    early_return_notice: "Если вы внепланово вышли на работу, вы можете отметить начало работы кнопкой ниже:",
   },
 };
 
