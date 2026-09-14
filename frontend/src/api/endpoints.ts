@@ -110,6 +110,10 @@ export interface AdminUser {
   fullName: string;
   role: "ADMIN" | "EMPLOYEE";
   isActive: boolean;
+  phoneNumber: string | null;
+  workStartTime: string | null;
+  workEndTime: string | null;
+  gracePeriodMinutes: number;
   branch: { id: string; name: string } | null;
 }
 
@@ -131,14 +135,49 @@ export async function createUser(payload: {
   return data;
 }
 
-export function getExportExcelUrl(month: number, year: number) {
-  const base = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
-  return `${base}/admin/reports/export-excel?month=${month}&year=${year}`;
+export async function updateUser(
+  id: string,
+  payload: {
+    fullName?: string;
+    phoneNumber?: string;
+    role?: "ADMIN" | "EMPLOYEE";
+    branchId?: string | null;
+    isActive?: boolean;
+    workStartTime?: string;
+    workEndTime?: string;
+    gracePeriodMinutes?: number;
+  }
+) {
+  const { data } = await apiClient.patch(`/admin/users/${id}`, payload);
+  return data;
+}
+
+export async function deactivateUser(id: string) {
+  const { data } = await apiClient.delete(`/admin/users/${id}`);
+  return data;
+}
+
+/** Excel hisobotni JWT token bilan yuklab olish */
+export async function downloadExcel(month: number, year: number): Promise<void> {
+  const response = await apiClient.get("/admin/reports/export-excel", {
+    params: { month, year },
+    responseType: "blob",
+  });
+
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `tabel_${year}_${month}.xlsx`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }
 
 export interface LeaveRequestAdmin {
   id: string;
   employee: string;
+  employeeTelegramId: string;
   requestType: string;
   startDate: string;
   endDate: string;

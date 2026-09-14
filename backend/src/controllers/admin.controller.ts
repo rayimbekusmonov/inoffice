@@ -7,6 +7,21 @@ function startOfTodayUTC(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
+/** Telegram Bot orqali xodimga DM yuborish */
+async function sendTelegramMessage(telegramId: string, text: string): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: telegramId, text, parse_mode: "HTML" }),
+    });
+  } catch (err) {
+    console.error("Telegram xabar yuborishda xatolik:", err);
+  }
+}
+
 /** GET /api/v1/admin/dashboard/today */
 export async function dashboardToday(req: Request, res: Response) {
   const today = startOfTodayUTC();
@@ -81,6 +96,16 @@ export async function createUser(req: Request, res: Response) {
     return res.status(400).json({ message: "telegramId va fullName talab qilinadi" });
   }
 
+  // Takrorlanishni oldindan tekshirish
+  const existing = await prisma.user.findUnique({
+    where: { telegramId: BigInt(telegramId) },
+  });
+  if (existing) {
+    return res.status(409).json({
+      message: `Bu Telegram ID (${telegramId}) allaqachon tizimda ro'yxatdan o'tgan: ${existing.fullName}`,
+    });
+  }
+
   const user = await prisma.user.create({
     data: {
       telegramId: BigInt(telegramId),
@@ -120,9 +145,83 @@ export async function listUsers(req: Request, res: Response) {
       fullName: u.fullName,
       role: u.role,
       isActive: u.isActive,
+      phoneNumber: u.phoneNumber,
+      workStartTime: u.workStartTime,
+      workEndTime: u.workEndTime,
+      gracePeriodMinutes: u.gracePeriodMinutes,
       branch: u.branch ? { id: u.branch.id.toString(), name: u.branch.name } : null,
     }))
   );
+}
+
+/** PATCH /api/v1/admin/users/:id - xodimni tahrirlash */
+export async function updateUser(req: Request, res: Response) {
+  const { id } = req.params;
+  const {
+    fullName,
+    phoneNumber,
+    role,
+    branchId,
+    isActive,
+    workStartTime,
+    workEndTime,
+    gracePeriodMinutes,
+  } = req.body;
+
+  const user = await prisma.user.findUnique({ where: { id: BigInt(id) } });
+  if (!user) {
+    return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: BigInt(id) },
+    data: {
+      ...(fullName !== undefined && { fullName }),
+      ...(phoneNumber !== undefined && { phoneNumber }),
+      ...(role !== undefined && { role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE" }),
+      ...(branchId !== undefined && { branchId: branchId ? BigInt(branchId) : null }),
+      ...(isActive !== undefined && { isActive: Boolean(isActive) }),
+      ...(workStartTime !== undefined && {
+        workStartTime: new Date(`1970-01-01T${workStartTime}Z`),
+      }),
+      ...(workEndTime !== undefined && {
+        workEndTime: new Date(`1970-01-01T${workEndTime}Z`),
+      }),
+      ...(gracePeriodMinutes !== undefined && {
+        gracePeriodMinutes: parseInt(gracePeriodMinutes, 10),
+      }),
+    },
+    include: { branch: true },
+  });
+
+  return res.status(200).json({
+    id: updated.id.toString(),
+    telegramId: updated.telegramId.toString(),
+    fullName: updated.fullName,
+    role: updated.role,
+    isActive: updated.isActive,
+    phoneNumber: updated.phoneNumber,
+    branch: updated.branch
+      ? { id: updated.branch.id.toString(), name: updated.branch.name }
+      : null,
+  });
+}
+
+/** DELETE /api/v1/admin/users/:id - xodimni deaktivatsiya qilish (ma'lumotlar o'chirmaydi) */
+export async function deactivateUser(req: Request, res: Response) {
+  const { id } = req.params;
+
+  const user = await prisma.user.findUnique({ where: { id: BigInt(id) } });
+  if (!user) {
+    return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
+  }
+
+  await prisma.user.update({
+    where: { id: BigInt(id) },
+    data: { isActive: false },
+  });
+
+  return res.status(200).json({ message: "Foydalanuvchi deaktivatsiya qilindi" });
 }
 
 /** GET /api/v1/admin/reports/export-excel?month=&year= */
@@ -156,6 +255,7 @@ export async function listLeaveRequests(req: Request, res: Response) {
     requests.map((r) => ({
       id: r.id.toString(),
       employee: r.user.fullName,
+      employeeTelegramId: r.user.telegramId.toString(),
       requestType: r.requestType,
       startDate: r.startDate,
       endDate: r.endDate,
@@ -175,10 +275,28 @@ export async function reviewLeaveRequest(req: Request, res: Response) {
     return res.status(400).json({ message: "decision APPROVED yoki REJECTED bo'lishi kerak" });
   }
 
-  const updated = await prisma.leaveRequest.update({
+  const leaveRequest = await prisma.leaveRequest.update({
     where: { id: BigInt(id) },
     data: { status: decision, reviewedBy: reviewerId },
+    include: { user: true },
   });
 
-  return res.status(200).json({ id: updated.id.toString(), status: updated.status });
+  // Xodimga Telegram orqali bildirishnoma yuborish
+  const requestTypeLabels: Record<string, string> = {
+    SICK: "Kasallik",
+    VACATION: "Ta'til",
+    PERSONAL: "Shaxsiy sabab",
+  };
+  const typeLabel = requestTypeLabels[leaveRequest.requestType] ?? leaveRequest.requestType;
+  const startDate = new Date(leaveRequest.startDate).toLocaleDateString("uz-UZ");
+  const endDate = new Date(leaveRequest.endDate).toLocaleDateString("uz-UZ");
+
+  const messageText =
+    decision === "APPROVED"
+      ? `✅ <b>So'rovingiz tasdiqlandi!</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nSiz ushbu davrda ishdan bo'sh hisoblanasiz.`
+      : `❌ <b>So'rovingiz rad etildi.</b>\n\nTur: ${typeLabel}\nMuddat: ${startDate} — ${endDate}\n\nBatafsil ma'lumot uchun administratoringizga murojaat qiling.`;
+
+  await sendTelegramMessage(leaveRequest.user.telegramId.toString(), messageText);
+
+  return res.status(200).json({ id: leaveRequest.id.toString(), status: leaveRequest.status });
 }

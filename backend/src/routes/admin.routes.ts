@@ -6,6 +6,8 @@ import {
   listBranches,
   createUser,
   listUsers,
+  updateUser,
+  deactivateUser,
   exportExcel,
   listLeaveRequests,
   reviewLeaveRequest,
@@ -22,6 +24,8 @@ router.get("/branches", listBranches);
 
 router.post("/users", createUser);
 router.get("/users", listUsers);
+router.patch("/users/:id", updateUser);
+router.delete("/users/:id", deactivateUser);
 
 router.get("/reports/export-excel", exportExcel);
 

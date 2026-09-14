@@ -16,6 +16,13 @@ declare global {
           hide: () => void;
           onClick: (cb: () => void) => void;
         };
+        BackButton: {
+          show: () => void;
+          hide: () => void;
+          onClick: (cb: () => void) => void;
+          offClick: (cb: () => void) => void;
+          isVisible: boolean;
+        };
         HapticFeedback?: {
           notificationOccurred: (type: "success" | "error" | "warning") => void;
         };
@@ -54,6 +61,27 @@ export function hapticSuccess() {
 
 export function hapticError() {
   getTelegramWebApp()?.HapticFeedback?.notificationOccurred("error");
+}
+
+/**
+ * Telegram BackButton ni ko'rsatadi va callback ulanadi.
+ * Sahifadan chiqilganda albatta hideBackButton() chaqirilsin.
+ */
+export function showBackButton(callback: () => void) {
+  const backButton = getTelegramWebApp()?.BackButton;
+  if (!backButton) return;
+  backButton.onClick(callback);
+  backButton.show();
+}
+
+/**
+ * Telegram BackButton ni yashiradi va callbackni olib tashlaydi.
+ */
+export function hideBackButton(callback: () => void) {
+  const backButton = getTelegramWebApp()?.BackButton;
+  if (!backButton) return;
+  backButton.offClick(callback);
+  backButton.hide();
 }
 
 export {};

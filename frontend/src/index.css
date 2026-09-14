@@ -4,8 +4,33 @@
 
 html, body, #root {
   height: 100%;
+  /* Telegram Mini App uchun viewport fix */
+  height: 100dvh;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
+  /* Scroll bar o'chirish (mobil) */
+  overflow-x: hidden;
+}
+
+/* Safe area (iPhone) */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Tahrirlash modal animatsiyasi */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.25s ease-out;
 }
