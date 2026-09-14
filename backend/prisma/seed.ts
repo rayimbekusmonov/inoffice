@@ -16,8 +16,8 @@ async function main() {
     create: {
       id: 1n,
       name: "Bosh ofis (Toshkent)",
-      latitude: 41.311081,
-      longitude: 69.240562,
+      latitude: 41.333691,
+      longitude: 69.240641,
       radiusMeters: 50,
     },
   });
