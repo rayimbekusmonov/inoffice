@@ -64,13 +64,41 @@ export default function TeamDirectory() {
     return true;
   });
 
+  function getValidTelegramUsername(c: ColleagueItem): string | null {
+    const raw = (c.telegramUsername || c.nickname || "").trim().replace(/^@+/, "");
+    if (
+      raw &&
+      raw.length >= 3 &&
+      !raw.includes(" ") &&
+      !raw.includes("/") &&
+      raw.toLowerCase() !== "user"
+    ) {
+      return raw;
+    }
+    return null;
+  }
+
   function handleOpenTelegram(c: ColleagueItem, e?: React.MouseEvent) {
     if (e) e.stopPropagation();
-    if (c.telegramUsername) {
-      openTelegramLink(`https://t.me/${c.telegramUsername}`);
-    } else {
-      openTelegramLink(`https://t.me/user?id=${c.telegramId}`);
+    const username = getValidTelegramUsername(c);
+    if (username) {
+      openTelegramLink(`https://t.me/${username}`);
+      return;
     }
+
+    // Agar username bo'lmasa, lekin telegramId bo'lsa:
+    // DIQQAT: hech qachon 'https://t.me/user?id=...' qilib ochilmasin, chunki bu @user profilini ochadi!
+    if (c.telegramId && c.telegramId !== "0") {
+      openExternalLink(`tg://user?id=${c.telegramId}`);
+      return;
+    }
+
+    if (c.phoneNumber) {
+      handleCallPhone(c.phoneNumber);
+      return;
+    }
+
+    alert(t("no_telegram_username_alert"));
   }
 
   function handleCallPhone(phoneNumber: string, e?: React.MouseEvent) {
@@ -287,9 +315,9 @@ export default function TeamDirectory() {
                         {t("you")}
                       </span>
                     )}
-                    {c.nickname && (
+                    {c.nickname && c.nickname.toLowerCase() !== "user" && (
                       <span className="text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">
-                        @{c.nickname}
+                        @{c.nickname.replace(/^@+/, "")}
                       </span>
                     )}
                   </div>
@@ -373,9 +401,9 @@ export default function TeamDirectory() {
                     {selectedColleague.fullName}
                   </h3>
                   <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                    {selectedColleague.nickname && (
+                    {selectedColleague.nickname && selectedColleague.nickname.toLowerCase() !== "user" && (
                       <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
-                        @{selectedColleague.nickname}
+                        @{selectedColleague.nickname.replace(/^@+/, "")}
                       </span>
                     )}
                     <span className="text-xs text-gray-400">

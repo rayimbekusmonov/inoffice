@@ -241,9 +241,12 @@ export async function createUser(req: Request, res: Response) {
     return res.status(400).json({ message: "F.I.Sh (fullName) talab qilinadi" });
   }
 
-  const cleanUsername = telegramUsername
-    ? telegramUsername.replace(/^@/, "").trim()
+  let cleanUsername = telegramUsername
+    ? telegramUsername.replace(/^@+/, "").trim()
     : null;
+  if (cleanUsername && cleanUsername.toLowerCase() === "user") {
+    cleanUsername = null;
+  }
 
   let parsedTelegramId: bigint | null = null;
   if (telegramId && String(telegramId).trim()) {
@@ -330,6 +333,7 @@ export async function updateUser(req: Request, res: Response) {
   const {
     fullName,
     nickname,
+    telegramUsername,
     avatarUrl,
     phoneNumber,
     role,
@@ -345,11 +349,33 @@ export async function updateUser(req: Request, res: Response) {
     return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
   }
 
+  let cleanNickname = nickname !== undefined
+    ? (nickname ? nickname.replace(/^@+/, "").trim().slice(0, 50) : null)
+    : undefined;
+  if (cleanNickname && cleanNickname.toLowerCase() === "user") {
+    cleanNickname = null;
+  }
+
+  let cleanTgUsername = telegramUsername !== undefined
+    ? (telegramUsername ? telegramUsername.replace(/^@+/, "").trim().slice(0, 100) : null)
+    : undefined;
+  if (cleanTgUsername && cleanTgUsername.toLowerCase() === "user") {
+    cleanTgUsername = null;
+  }
+
+  const shouldSyncUsername =
+    cleanTgUsername === undefined &&
+    cleanNickname &&
+    /^[a-zA-Z0-9_]{3,32}$/.test(cleanNickname) &&
+    (!user.telegramUsername || user.telegramUsername.toLowerCase() === "user");
+
   const updated = await prisma.user.update({
     where: { id: BigInt(id) },
     data: {
-      ...(fullName !== undefined && { fullName }),
-      ...(nickname !== undefined && { nickname }),
+      ...(fullName !== undefined && { fullName: fullName.trim() }),
+      ...(cleanNickname !== undefined && { nickname: cleanNickname }),
+      ...(cleanTgUsername !== undefined && { telegramUsername: cleanTgUsername }),
+      ...(shouldSyncUsername && { telegramUsername: cleanNickname }),
       ...(avatarUrl !== undefined && { avatarUrl }),
       ...(phoneNumber !== undefined && { phoneNumber }),
       ...(role !== undefined && { role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE" }),

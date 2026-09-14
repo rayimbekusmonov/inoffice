@@ -337,9 +337,9 @@ export function UserProfile() {
               <h2 className="text-xl font-bold text-white tracking-tight">
                 {profile?.fullName}
               </h2>
-              {profile?.nickname && (
+              {profile?.nickname && profile.nickname.toLowerCase() !== "user" && (
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                  @{profile.nickname}
+                  @{profile.nickname.replace(/^@+/, "")}
                 </span>
               )}
             </div>

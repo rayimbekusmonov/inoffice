@@ -318,9 +318,9 @@ export default function AdminUsers() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 truncate">
                     <p className="font-semibold text-gray-800 text-sm truncate">{u.fullName}</p>
-                    {u.nickname && (
+                    {u.nickname && u.nickname.toLowerCase() !== "user" && (
                       <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0">
-                        @{u.nickname}
+                        @{u.nickname.replace(/^@+/, "")}
                       </span>
                     )}
                   </div>
@@ -336,9 +336,9 @@ export default function AdminUsers() {
                         <span>{t("pending_activation")}</span>
                       </span>
                     )}
-                    {u.telegramUsername && (
+                    {u.telegramUsername && u.telegramUsername.toLowerCase() !== "user" && (
                       <span className="text-[11px] text-blue-600 font-medium">
-                        @{u.telegramUsername}
+                        @{u.telegramUsername.replace(/^@+/, "")}
                       </span>
                     )}
                   </div>
@@ -535,7 +535,7 @@ export default function AdminUsers() {
 
               {(() => {
                 const tgWebApp = (window as any).Telegram?.WebApp;
-                const botUser = tgWebApp?.initDataUnsafe?.bot?.username || "inoffice_attendance_bot";
+                const botUser = (tgWebApp?.initDataUnsafe?.bot?.username || "in_office_bot").replace(/^@/, "");
                 const link = `https://t.me/${botUser}?startapp=${inviteModalUser.inviteToken}`;
 
                 return (
@@ -566,7 +566,7 @@ export default function AdminUsers() {
                         type="button"
                         onClick={() => {
                           const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(
-                            `${inviteModalUser.fullName} uchun InOffice tizimiga kirish havolasi`
+                            `${inviteModalUser.fullName} uchun InOffice tizimiga kirish havolasi: @${botUser}`
                           )}`;
                           openTelegramLink(shareUrl);
                         }}

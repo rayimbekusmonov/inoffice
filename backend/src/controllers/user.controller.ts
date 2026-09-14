@@ -55,13 +55,27 @@ export async function updateProfile(req: Request, res: Response) {
     return res.status(400).json({ message: "To'liq ism bo'sh bo'lishi mumkin emas" });
   }
 
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
+  }
+
+  const cleanNickname = nickname !== undefined
+    ? (nickname ? nickname.replace(/^@+/, "").trim().slice(0, 50) : null)
+    : undefined;
+
+  const shouldSyncUsername =
+    cleanNickname &&
+    cleanNickname.toLowerCase() !== "user" &&
+    /^[a-zA-Z0-9_]{3,32}$/.test(cleanNickname) &&
+    (!user.telegramUsername || user.telegramUsername.toLowerCase() === "user");
+
   const updated = await prisma.user.update({
     where: { id: userId },
     data: {
       ...(isAdmin && fullName !== undefined && { fullName: fullName.trim() }),
-      ...(nickname !== undefined && {
-        nickname: nickname ? nickname.trim().slice(0, 50) : null,
-      }),
+      ...(cleanNickname !== undefined && { nickname: cleanNickname }),
+      ...(shouldSyncUsername && { telegramUsername: cleanNickname }),
       ...(phoneNumber !== undefined && {
         phoneNumber: phoneNumber ? phoneNumber.trim().slice(0, 30) : null,
       }),
@@ -134,15 +148,30 @@ export async function getColleagues(req: Request, res: Response) {
       status = "IN_OFFICE";
     }
 
+    // Yaroqli username aniqlash (hech qachon generic 'user' bo'lmasligi kerak)
+    let validUsername: string | null = null;
+    if (u.telegramUsername) {
+      const tgU = u.telegramUsername.replace(/^@+/, "").trim();
+      if (tgU && tgU.toLowerCase() !== "user" && /^[a-zA-Z0-9_]{3,32}$/.test(tgU)) {
+        validUsername = tgU;
+      }
+    }
+    if (!validUsername && u.nickname) {
+      const nick = u.nickname.replace(/^@+/, "").trim();
+      if (nick && nick.toLowerCase() !== "user" && /^[a-zA-Z0-9_]{3,32}$/.test(nick)) {
+        validUsername = nick;
+      }
+    }
+
     return {
       id: uid,
       isSelf: uid === currentUserId,
       fullName: u.fullName,
-      nickname: u.nickname,
+      nickname: u.nickname && u.nickname.toLowerCase() !== "user" ? u.nickname.replace(/^@+/, "") : null,
       avatarUrl: u.avatarUrl,
       phoneNumber: u.phoneNumber,
       telegramId: u.telegramId ? u.telegramId.toString() : "",
-      telegramUsername: u.telegramUsername,
+      telegramUsername: validUsername,
       branchName: u.branch?.name ?? "Filialsiz",
       role: u.role,
       status,
