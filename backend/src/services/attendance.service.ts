@@ -11,9 +11,20 @@ export class CheckInError extends Error {
   }
 }
 
-function startOfTodayUTC(): Date {
+/**
+ * O'zbekiston vaqti (UTC+5) bo'yicha bugungi kunning boshini UTC da qaytaradi.
+ * Masalan: O'zbekiston 23:30 → UTC 18:30 → bugun hisoblanadi (emas ertaga).
+ */
+function startOfTodayInTimezone(offsetHours = 5): Date {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  // Mahalliy vaqtni UTC offset bilan hisoblash
+  const localMs = now.getTime() + offsetHours * 60 * 60 * 1000;
+  const local = new Date(localMs);
+  // Mahalliy kun boshini UTC ga qaytarish
+  return new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate())
+    - offsetHours * 60 * 60 * 1000
+  );
 }
 
 /** TIME ustunini (1970-01-01 asosli DateTime) bugungi sana bilan birlashtiradi */
@@ -66,7 +77,18 @@ export async function performCheckIn(params: CheckInParams) {
     );
   }
 
-  const today = startOfTodayUTC();
+  const today = startOfTodayInTimezone(5);
+  const now = new Date();
+
+  // Ish vaqti tugagandan keyin check-in rad etiladi
+  const workEnd = combineDateWithTimeOfDay(today, user.workEndTime);
+  if (now.getTime() > workEnd.getTime()) {
+    const endTimeStr = user.workEndTime.toISOString().slice(11, 16);
+    throw new CheckInError(
+      `Ish vaqti (${endTimeStr} UTC) tugagan — bugungi davomat uchun check-in imkonsiz`,
+      400
+    );
+  }
 
   const existing = await prisma.attendance.findUnique({
     where: { uq_user_attendance_date: { userId: user.id, attendanceDate: today } },
@@ -83,7 +105,7 @@ export async function performCheckIn(params: CheckInParams) {
     user.id.toString()
   );
 
-  const now = new Date();
+  // now allaqachon yuqorida aniqlanilgan
 
   // 4.2 (6): status belgilash
   const workStart = combineDateWithTimeOfDay(today, user.workStartTime);
