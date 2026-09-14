@@ -19,6 +19,7 @@ import AdminBranches from "./pages/AdminBranches";
 import AdminUsers from "./pages/AdminUsers";
 import AdminLeaveRequests from "./pages/AdminLeaveRequests";
 import { UserProfile } from "./pages/UserProfile";
+import TeamDirectory from "./pages/TeamDirectory";
 import {
   IconHome,
   IconLeave,
@@ -115,6 +116,7 @@ export default function App() {
         {user.role === "EMPLOYEE" ? (
           <Routes>
             <Route path="/" element={<EmployeeHome />} />
+            <Route path="/team" element={<TeamDirectory />} />
             <Route path="/leave" element={<LeaveRequestPage />} />
             <Route path="/profile" element={<UserProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -126,6 +128,7 @@ export default function App() {
             <Route path="/users" element={<AdminUsers />} />
             <Route path="/leave-requests" element={<AdminLeaveRequests />} />
             <Route path="/profile" element={<UserProfile />} />
+            <Route path="/team" element={<TeamDirectory />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
@@ -139,6 +142,7 @@ export default function App() {
 function BottomNav({ role }: { role: "ADMIN" | "EMPLOYEE" }) {
   const employeeLinks = [
     { to: "/", label: "Bosh sahifa", Icon: IconHome },
+    { to: "/team", label: "Jamoa", Icon: IconUsers },
     { to: "/leave", label: "Ruxsat", Icon: IconLeave },
     { to: "/profile", label: "Profil", Icon: IconUser },
   ];

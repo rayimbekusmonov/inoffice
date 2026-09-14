@@ -5,6 +5,7 @@ import {
   getProfile,
   updateProfile,
   uploadAvatarHandler,
+  getColleagues,
 } from "../controllers/user.controller";
 
 const router = Router();
@@ -19,5 +20,8 @@ router.patch("/profile", updateProfile);
 
 // POST /api/v1/user/profile/avatar
 router.post("/profile/avatar", uploadAvatar.single("avatar"), uploadAvatarHandler);
+
+// GET /api/v1/user/colleagues - hamkasblar ro'yxati va bugungi holati
+router.get("/colleagues", getColleagues);
 
 export default router;

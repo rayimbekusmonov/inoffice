@@ -59,7 +59,7 @@ export function UserProfile() {
     setMessage(null);
     try {
       const updated = await updateProfile({
-        fullName: fullName.trim(),
+        fullName: profile?.role === "ADMIN" ? fullName.trim() : undefined,
         nickname: nickname.trim() || undefined,
         phoneNumber: phoneNumber.trim() || undefined,
       });
@@ -285,17 +285,34 @@ export function UserProfile() {
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              To'liq ism-familiya <span className="text-rose-400">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-medium text-slate-300">
+                To'liq ism-familiya (F.I.Sh) {profile?.role === "ADMIN" && <span className="text-rose-400">*</span>}
+              </label>
+              {profile?.role !== "ADMIN" && (
+                <span className="text-[10px] text-slate-400 flex items-center gap-1 bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-700/50">
+                  🔒 Faqat admin o'zgartira oladi
+                </span>
+              )}
+            </div>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              required
+              disabled={profile?.role !== "ADMIN"}
+              required={profile?.role === "ADMIN"}
               placeholder="Masalan: Azizbek Karimov"
-              className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+              className={`w-full bg-slate-950/80 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all ${
+                profile?.role !== "ADMIN"
+                  ? "border-slate-800 opacity-75 cursor-not-allowed text-slate-400"
+                  : "border-slate-700/80 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              }`}
             />
+            {profile?.role !== "ADMIN" && (
+              <p className="text-[11px] text-slate-500 mt-1">
+                Rasmiy F.I.Sh oylik tabel hisoboti uchun xizmat qiladi. O'zingizni ifodalash uchun quyida taxallus (@) qo'yishingiz mumkin.
+              </p>
+            )}
           </div>
 
           <div>

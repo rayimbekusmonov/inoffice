@@ -77,6 +77,24 @@ export async function uploadAvatar(file: Blob) {
   return data;
 }
 
+export interface ColleagueItem {
+  id: string;
+  isSelf: boolean;
+  fullName: string;
+  nickname: string | null;
+  avatarUrl: string | null;
+  phoneNumber: string | null;
+  telegramId: string;
+  branchName: string;
+  role: "ADMIN" | "EMPLOYEE";
+  status: "IN_OFFICE" | "OUT_OF_OFFICE" | "ON_LEAVE";
+}
+
+export async function getColleagues() {
+  const { data } = await apiClient.get<ColleagueItem[]>("/user/colleagues");
+  return data;
+}
+
 export interface AttendanceDay {
   id: string;
   attendanceDate: string;
