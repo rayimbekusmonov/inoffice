@@ -12,6 +12,7 @@
     "postinstall": "prisma generate",
     "start": "node dist/server.js",
     "deploy:migrate": "prisma migrate deploy",
+    "deploy:fix": "prisma migrate resolve --rolled-back 20260915190000_add_super_admin_role; npx prisma migrate deploy",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:studio": "prisma studio",
