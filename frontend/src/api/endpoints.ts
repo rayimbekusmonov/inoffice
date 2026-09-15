@@ -218,6 +218,9 @@ export interface Branch {
   latitude: number;
   longitude: number;
   radiusMeters: number;
+  workStartTime?: string | null;
+  workEndTime?: string | null;
+  gracePeriodMinutes?: number;
   employeeCount?: number;
 }
 
@@ -231,8 +234,11 @@ export async function createBranch(payload: {
   latitude: number;
   longitude: number;
   radiusMeters?: number;
+  workStartTime?: string;
+  workEndTime?: string;
+  gracePeriodMinutes?: number;
 }) {
-  const { data } = await apiClient.post("/admin/branches", payload);
+  const { data } = await apiClient.post<Branch>("/admin/branches", payload);
   return data;
 }
 
@@ -243,6 +249,9 @@ export async function updateBranch(
     latitude?: number;
     longitude?: number;
     radiusMeters?: number;
+    workStartTime?: string;
+    workEndTime?: string;
+    gracePeriodMinutes?: number;
   }
 ) {
   const { data } = await apiClient.patch<Branch>(`/admin/branches/${id}`, payload);

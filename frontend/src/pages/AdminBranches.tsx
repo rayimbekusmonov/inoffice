@@ -13,9 +13,22 @@ import {
   IconMapPin,
   IconClose,
   IconAlert,
+  IconClock,
 } from "../components/Icons";
 import LocationPickerMap from "../components/LocationPickerMap";
 import { useLanguage } from "../i18n/LanguageContext";
+
+function formatHourMinute(iso: string | null | undefined, fallback: string): string {
+  if (!iso) return fallback;
+  try {
+    const d = new Date(iso);
+    const h = String(d.getUTCHours()).padStart(2, "0");
+    const m = String(d.getUTCMinutes()).padStart(2, "0");
+    return `${h}:${m}`;
+  } catch {
+    return fallback;
+  }
+}
 
 export default function AdminBranches() {
   const { t } = useLanguage();
@@ -24,6 +37,10 @@ export default function AdminBranches() {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [radius, setRadius] = useState("50");
+  const [workStartTime, setWorkStartTime] = useState("09:00");
+  const [workEndTime, setWorkEndTime] = useState("18:00");
+  const [gracePeriod, setGracePeriod] = useState("10");
+
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [locLoading, setLocLoading] = useState(false);
@@ -35,6 +52,9 @@ export default function AdminBranches() {
   const [editLat, setEditLat] = useState("");
   const [editLng, setEditLng] = useState("");
   const [editRadius, setEditRadius] = useState("50");
+  const [editWorkStart, setEditWorkStart] = useState("09:00");
+  const [editWorkEnd, setEditWorkEnd] = useState("18:00");
+  const [editGracePeriod, setEditGracePeriod] = useState("10");
   const [editError, setEditError] = useState<string | null>(null);
 
   // O'chirish holati
@@ -70,12 +90,18 @@ export default function AdminBranches() {
         latitude: parseFloat(latitude),
         longitude: parseFloat(longitude),
         radiusMeters: parseInt(radius, 10),
+        workStartTime: workStartTime ? `${workStartTime}:00` : undefined,
+        workEndTime: workEndTime ? `${workEndTime}:00` : undefined,
+        gracePeriodMinutes: parseInt(gracePeriod, 10) || 10,
       });
       setSuccess(`"${name}" ${t("branch_added_success")}`);
       setName("");
       setLatitude("");
       setLongitude("");
       setRadius("50");
+      setWorkStartTime("09:00");
+      setWorkEndTime("18:00");
+      setGracePeriod("10");
       await load();
     } catch (err: any) {
       setError(err?.response?.data?.message || t("error_occurred"));
@@ -90,6 +116,9 @@ export default function AdminBranches() {
     setEditLat(String(b.latitude));
     setEditLng(String(b.longitude));
     setEditRadius(String(b.radiusMeters));
+    setEditWorkStart(formatHourMinute(b.workStartTime, "09:00"));
+    setEditWorkEnd(formatHourMinute(b.workEndTime, "18:00"));
+    setEditGracePeriod(String(b.gracePeriodMinutes ?? 10));
     setEditError(null);
   }
 
@@ -108,6 +137,9 @@ export default function AdminBranches() {
         latitude: parseFloat(editLat),
         longitude: parseFloat(editLng),
         radiusMeters: parseInt(editRadius, 10),
+        workStartTime: editWorkStart ? `${editWorkStart}:00` : undefined,
+        workEndTime: editWorkEnd ? `${editWorkEnd}:00` : undefined,
+        gracePeriodMinutes: parseInt(editGracePeriod, 10) || 10,
       });
       setEditingBranch(null);
       await load();
@@ -190,6 +222,48 @@ export default function AdminBranches() {
           <span className="text-gray-500 text-xs">{t("radius_meters_allowed")}</span>
         </div>
 
+        {/* Filial ish vaqti va kechikish chegarasi */}
+        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <IconClock className="w-4 h-4 text-indigo-500" />
+            <span>{t("branch_work_hours")}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("work_start")}</label>
+              <input
+                type="time"
+                value={workStartTime}
+                onChange={(e) => setWorkStartTime(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("work_end")}</label>
+              <input
+                type="time"
+                value={workEndTime}
+                onChange={(e) => setWorkEndTime(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("branch_grace_period")}</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="0"
+                max="120"
+                value={gracePeriod}
+                onChange={(e) => setGracePeriod(e.target.value)}
+                className="w-24 border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+              />
+              <span className="text-xs text-gray-500">{t("minutes")} ({t("grace_period_hint")})</span>
+            </div>
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={submitting}
@@ -231,6 +305,18 @@ export default function AdminBranches() {
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Filial ish vaqti va kechikish chegarasi ko'rsatkichi */}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+              <IconClock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <span className="font-medium">
+                {t("branch_work_hours")}: <b>{formatHourMinute(b.workStartTime, "09:00")} — {formatHourMinute(b.workEndTime, "18:00")}</b>
+              </span>
+              <span className="text-gray-300">|</span>
+              <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-semibold text-[11px]">
+                ±{b.gracePeriodMinutes ?? 10} {t("minutes")}
+              </span>
             </div>
 
             <div className="flex justify-end gap-2 pt-1 border-t border-gray-50">
@@ -306,6 +392,48 @@ export default function AdminBranches() {
                   min="10"
                   className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500"
                 />
+              </div>
+
+              {/* Filial ish vaqti va kechikish chegarasi */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <IconClock className="w-4 h-4 text-indigo-500" />
+                  <span>{t("branch_work_hours")}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("work_start")}</label>
+                    <input
+                      type="time"
+                      value={editWorkStart}
+                      onChange={(e) => setEditWorkStart(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("work_end")}</label>
+                    <input
+                      type="time"
+                      value={editWorkEnd}
+                      onChange={(e) => setEditWorkEnd(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-gray-500 mb-1 block">{t("branch_grace_period")}</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="120"
+                      value={editGracePeriod}
+                      onChange={(e) => setEditGracePeriod(e.target.value)}
+                      className="w-24 border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+                    />
+                    <span className="text-xs text-gray-500">{t("minutes")} ({t("grace_period_hint")})</span>
+                  </div>
+                </div>
               </div>
 
               <div className="flex gap-3 pt-2">

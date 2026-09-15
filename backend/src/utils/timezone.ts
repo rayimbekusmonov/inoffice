@@ -48,10 +48,22 @@ export function combineDateWithUzTime(date: Date, timeOfDay: Date): Date {
 }
 
 /**
- * Vaqtni "HH:mm" formatida string sifatida chiqaradi (Toshkent vaqti)
+ * Vaqtni "HH:mm" formatida string sifatida chiqaradi (Toshkent vaqti).
+ * 
+ * 1) Agar `@db.Time` ob'ekti berilsa (yil 1970 bo'lsa), Prisma uni UTC representationda (masalan 09:00Z)
+ *    saqlaydi — bu holda uning UTC soati to'g'ridan-to'g'ri mahalliy vaqtni anglatadi.
+ * 2) Agar real vaqt tamg'asi (timestamp, masalan earliestCheckIn yoki now) berilsa,
+ *    u haqiqiy UTC vaqti hisoblanadi va Toshkent vaqtiga (+5 soat) o'giriladi.
  */
 export function formatUzTime(time: Date): string {
-  const h = String(time.getUTCHours()).padStart(2, "0");
-  const m = String(time.getUTCMinutes()).padStart(2, "0");
+  if (time.getUTCFullYear() === 1970) {
+    const h = String(time.getUTCHours()).padStart(2, "0");
+    const m = String(time.getUTCMinutes()).padStart(2, "0");
+    return `${h}:${m}`;
+  }
+
+  const uzTime = new Date(time.getTime() + UZ_OFFSET_MS);
+  const h = String(uzTime.getUTCHours()).padStart(2, "0");
+  const m = String(uzTime.getUTCMinutes()).padStart(2, "0");
   return `${h}:${m}`;
 }

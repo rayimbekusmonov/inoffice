@@ -71,14 +71,19 @@ export async function performCheckIn(params: CheckInParams) {
     );
   }
 
-  // Ish vaqti chegaralarini Toshkent vaqti bo'yicha hisoblash
-  const workStart = combineDateWithUzTime(today, user.workStartTime);
-  const workEnd = combineDateWithUzTime(today, user.workEndTime);
+  // Filialga xos ish vaqti yoki xodimning shaxsiy ish vaqti
+  const effectiveWorkStartTime = user.branch?.workStartTime || user.workStartTime;
+  const effectiveWorkEndTime = user.branch?.workEndTime || user.workEndTime;
+  const effectiveGracePeriod = user.branch?.gracePeriodMinutes ?? user.gracePeriodMinutes ?? 10;
 
-  // Ish boshlanishidan 2 soat oldindan ertaga check-in qilishga ruxsat yo'q
-  const earliestCheckIn = new Date(workStart.getTime() - 2 * 60 * 60 * 1000);
+  // Ish vaqti chegaralarini Toshkent vaqti bo'yicha hisoblash
+  const workStart = combineDateWithUzTime(today, effectiveWorkStartTime);
+  const workEnd = combineDateWithUzTime(today, effectiveWorkEndTime);
+
+  // Ish boshlanishidan 1 soat oldindan ertaga check-in qilishga ruxsat yo'q (masalan soat 09:00 da boshlansa 08:00 dan ochiladi)
+  const earliestCheckIn = new Date(workStart.getTime() - 1 * 60 * 60 * 1000);
   if (now.getTime() < earliestCheckIn.getTime()) {
-    const startStr = formatUzTime(user.workStartTime);
+    const startStr = formatUzTime(effectiveWorkStartTime);
     throw new CheckInError(
       `Bugungi ish kuni hali boshlanmagan (ish vaqti: ${startStr}). Check-in soat ${formatUzTime(earliestCheckIn)} dan ochiladi`,
       400
@@ -87,7 +92,7 @@ export async function performCheckIn(params: CheckInParams) {
 
   // Ish vaqti tugagandan keyin check-in rad etiladi
   if (now.getTime() > workEnd.getTime()) {
-    const endTimeStr = formatUzTime(user.workEndTime);
+    const endTimeStr = formatUzTime(effectiveWorkEndTime);
     throw new CheckInError(
       `Bugungi ish vaqti (${endTimeStr}) tugagan — check-in qilish imkonsiz`,
       400
@@ -110,7 +115,7 @@ export async function performCheckIn(params: CheckInParams) {
   );
 
   // 4.2 (6): status belgilash
-  const deadline = new Date(workStart.getTime() + user.gracePeriodMinutes * 60_000);
+  const deadline = new Date(workStart.getTime() + effectiveGracePeriod * 60_000);
 
   let status: AttendanceStatus = AttendanceStatus.ON_TIME;
   let lateMinutes = 0;

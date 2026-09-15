@@ -16,6 +16,9 @@ model Branch {
   latitude     Decimal   @db.Decimal(10, 8)
   longitude    Decimal   @db.Decimal(11, 8)
   radiusMeters Int       @default(50) @map("radius_meters")
+  workStartTime      DateTime  @default(dbgenerated("'1970-01-01 09:00:00'")) @map("work_start_time") @db.Time
+  workEndTime        DateTime  @default(dbgenerated("'1970-01-01 18:00:00'")) @map("work_end_time") @db.Time
+  gracePeriodMinutes Int       @default(10) @map("grace_period_minutes")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   users        User[]

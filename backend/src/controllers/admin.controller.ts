@@ -115,7 +115,7 @@ export async function dashboardToday(req: Request, res: Response) {
 
 /** POST /api/v1/admin/branches */
 export async function createBranch(req: Request, res: Response) {
-  const { name, latitude, longitude, radiusMeters } = req.body;
+  const { name, latitude, longitude, radiusMeters, workStartTime, workEndTime, gracePeriodMinutes } = req.body;
   if (!name || latitude === undefined || longitude === undefined) {
     return res
       .status(400)
@@ -128,6 +128,13 @@ export async function createBranch(req: Request, res: Response) {
       latitude: parseFloat(latitude),
       longitude: parseFloat(longitude),
       radiusMeters: radiusMeters ? parseInt(radiusMeters, 10) : 50,
+      workStartTime: workStartTime
+        ? new Date(`1970-01-01T${workStartTime}Z`)
+        : new Date("1970-01-01T09:00:00Z"),
+      workEndTime: workEndTime
+        ? new Date(`1970-01-01T${workEndTime}Z`)
+        : new Date("1970-01-01T18:00:00Z"),
+      gracePeriodMinutes: gracePeriodMinutes ? parseInt(gracePeriodMinutes, 10) : 10,
     },
   });
 
@@ -137,13 +144,16 @@ export async function createBranch(req: Request, res: Response) {
     latitude: branch.latitude,
     longitude: branch.longitude,
     radiusMeters: branch.radiusMeters,
+    workStartTime: branch.workStartTime,
+    workEndTime: branch.workEndTime,
+    gracePeriodMinutes: branch.gracePeriodMinutes,
   });
 }
 
 /** PATCH /api/v1/admin/branches/:id - filialni tahrirlash */
 export async function updateBranch(req: Request, res: Response) {
   const { id } = req.params;
-  const { name, latitude, longitude, radiusMeters } = req.body;
+  const { name, latitude, longitude, radiusMeters, workStartTime, workEndTime, gracePeriodMinutes } = req.body;
 
   const branch = await prisma.branch.update({
     where: { id: BigInt(id) },
@@ -152,6 +162,15 @@ export async function updateBranch(req: Request, res: Response) {
       ...(latitude !== undefined && { latitude: parseFloat(latitude) }),
       ...(longitude !== undefined && { longitude: parseFloat(longitude) }),
       ...(radiusMeters !== undefined && { radiusMeters: parseInt(radiusMeters, 10) }),
+      ...(workStartTime !== undefined && {
+        workStartTime: new Date(`1970-01-01T${workStartTime}Z`),
+      }),
+      ...(workEndTime !== undefined && {
+        workEndTime: new Date(`1970-01-01T${workEndTime}Z`),
+      }),
+      ...(gracePeriodMinutes !== undefined && {
+        gracePeriodMinutes: parseInt(gracePeriodMinutes, 10),
+      }),
     },
   });
 
@@ -161,6 +180,9 @@ export async function updateBranch(req: Request, res: Response) {
     latitude: branch.latitude,
     longitude: branch.longitude,
     radiusMeters: branch.radiusMeters,
+    workStartTime: branch.workStartTime,
+    workEndTime: branch.workEndTime,
+    gracePeriodMinutes: branch.gracePeriodMinutes,
   });
 }
 
@@ -218,6 +240,9 @@ export async function listBranches(_req: Request, res: Response) {
       latitude: b.latitude,
       longitude: b.longitude,
       radiusMeters: b.radiusMeters,
+      workStartTime: b.workStartTime,
+      workEndTime: b.workEndTime,
+      gracePeriodMinutes: b.gracePeriodMinutes,
       employeeCount: b._count.users,
     }))
   );
@@ -271,6 +296,22 @@ export async function createUser(req: Request, res: Response) {
     ? `inv_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`
     : null;
 
+  // Agar filial ko'rsatilgan bo'lsa, filialning ish vaqti va kechikish qoidalarini olamiz
+  let defaultWorkStart = new Date("1970-01-01T09:00:00Z");
+  let defaultWorkEnd = new Date("1970-01-01T18:00:00Z");
+  let defaultGrace = 10;
+
+  if (branchId) {
+    const branchInfo = await prisma.branch.findUnique({
+      where: { id: BigInt(branchId) },
+    });
+    if (branchInfo) {
+      defaultWorkStart = branchInfo.workStartTime;
+      defaultWorkEnd = branchInfo.workEndTime;
+      defaultGrace = branchInfo.gracePeriodMinutes;
+    }
+  }
+
   const user = await prisma.user.create({
     data: {
       telegramId: parsedTelegramId,
@@ -282,11 +323,11 @@ export async function createUser(req: Request, res: Response) {
       branchId: branchId ? BigInt(branchId) : null,
       workStartTime: workStartTime
         ? new Date(`1970-01-01T${workStartTime}Z`)
-        : new Date("1970-01-01T09:00:00Z"),
+        : defaultWorkStart,
       workEndTime: workEndTime
         ? new Date(`1970-01-01T${workEndTime}Z`)
-        : new Date("1970-01-01T18:00:00Z"),
-      gracePeriodMinutes: gracePeriodMinutes ? parseInt(gracePeriodMinutes, 10) : undefined,
+        : defaultWorkEnd,
+      gracePeriodMinutes: gracePeriodMinutes ? parseInt(gracePeriodMinutes, 10) : defaultGrace,
     },
   });
 

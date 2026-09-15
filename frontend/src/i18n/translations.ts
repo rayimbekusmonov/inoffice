@@ -205,6 +205,9 @@ export const translations = {
     branch_added_success: "filiali muvaffaqiyatli qo'shildi",
     edit_error: "Tahrirlashda xatolik",
     branch_employees_count: "ta xodim",
+    branch_work_hours: "Filial ish vaqti",
+    branch_grace_period: "Kechikish uchun ruxsat (daqiqa)",
+    grace_period_hint: "Belgilangan daqiqagacha kechikish hisoblanmaydi",
 
     // Xodimlar (Admin Users)
     add_user: "Yangi xodim qo'shish",
@@ -477,6 +480,9 @@ export const translations = {
     branch_added_success: "филиал успешно добавлен",
     edit_error: "Ошибка при редактировании",
     branch_employees_count: "сотрудников",
+    branch_work_hours: "Рабочее время филиала",
+    branch_grace_period: "Допустимое опоздание (минут)",
+    grace_period_hint: "Опоздание до указанных минут не считается нарушением",
 
     // Xodimlar (Admin Users)
     add_user: "Добавить нового сотрудника",
