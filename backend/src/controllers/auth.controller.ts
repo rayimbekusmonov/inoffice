@@ -70,6 +70,7 @@ export async function telegramLogin(req: Request, res: Response) {
           telegramId,
           telegramUsername: tgUsername,
           avatarUrl: matchedByUsername.avatarUrl || tgPhoto,
+          inviteToken: null,
         },
         include: { branch: true },
       });

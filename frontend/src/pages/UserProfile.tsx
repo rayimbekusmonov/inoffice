@@ -154,11 +154,11 @@ export function UserProfile() {
     if (!isoString) return "—";
     try {
       const d = new Date(isoString);
-      return d.toLocaleTimeString(language === "ru" ? "ru-RU" : "uz-UZ", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Tashkent",
-      });
+      // Prisma @db.Time ustunini "1970-01-01T09:00:00.000Z" shaklida yuboradi.
+      // Soat va daqiqaning o'zi (masalan 09:00 yoki 18:00) to'g'ridan-to'g'ri ish soatini ifodalaydi.
+      const h = String(d.getUTCHours()).padStart(2, "0");
+      const m = String(d.getUTCMinutes()).padStart(2, "0");
+      return `${h}:${m}`;
     } catch {
       return "—";
     }

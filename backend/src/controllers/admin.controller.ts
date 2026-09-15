@@ -282,8 +282,10 @@ export async function createUser(req: Request, res: Response) {
       branchId: branchId ? BigInt(branchId) : null,
       workStartTime: workStartTime
         ? new Date(`1970-01-01T${workStartTime}Z`)
-        : undefined,
-      workEndTime: workEndTime ? new Date(`1970-01-01T${workEndTime}Z`) : undefined,
+        : new Date("1970-01-01T09:00:00Z"),
+      workEndTime: workEndTime
+        ? new Date(`1970-01-01T${workEndTime}Z`)
+        : new Date("1970-01-01T18:00:00Z"),
       gracePeriodMinutes: gracePeriodMinutes ? parseInt(gracePeriodMinutes, 10) : undefined,
     },
   });
@@ -405,6 +407,9 @@ export async function updateUser(req: Request, res: Response) {
     role: updated.role,
     isActive: updated.isActive,
     phoneNumber: updated.phoneNumber,
+    workStartTime: updated.workStartTime,
+    workEndTime: updated.workEndTime,
+    gracePeriodMinutes: updated.gracePeriodMinutes,
     branch: updated.branch
       ? { id: updated.branch.id.toString(), name: updated.branch.name }
       : null,

@@ -47,6 +47,18 @@ export default function AdminUsers() {
 
   // Tahrirlash modal state
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  function formatHourMinute(iso: string | null | undefined, fallback: string): string {
+    if (!iso) return fallback;
+    try {
+      const d = new Date(iso);
+      const h = String(d.getUTCHours()).padStart(2, "0");
+      const m = String(d.getUTCMinutes()).padStart(2, "0");
+      return `${h}:${m}`;
+    } catch {
+      return fallback;
+    }
+  }
+
   const [deletingUser, setDeletingUser] = useState<AdminUser | null>(null);
   const [editForm, setEditForm] = useState({
     fullName: "",
@@ -54,6 +66,8 @@ export default function AdminUsers() {
     branchId: "",
     role: "EMPLOYEE" as "ADMIN" | "EMPLOYEE",
     isActive: true,
+    workStartTime: "09:00",
+    workEndTime: "18:00",
   });
 
   const [addError, setAddError] = useState<string | null>(null);
@@ -118,6 +132,8 @@ export default function AdminUsers() {
       branchId: user.branch?.id ?? "",
       role: user.role,
       isActive: user.isActive,
+      workStartTime: formatHourMinute(user.workStartTime, "09:00"),
+      workEndTime: formatHourMinute(user.workEndTime, "18:00"),
     });
     setEditError(null);
   }
@@ -138,6 +154,8 @@ export default function AdminUsers() {
         branchId: editForm.branchId || null,
         role: editForm.role,
         isActive: editForm.isActive,
+        workStartTime: editForm.workStartTime ? `${editForm.workStartTime}:00` : undefined,
+        workEndTime: editForm.workEndTime ? `${editForm.workEndTime}:00` : undefined,
       });
       setEditingUser(null);
       await load();
@@ -501,6 +519,27 @@ export default function AdminUsers() {
                 </select>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-gray-500 mb-1 block">{t("work_start")}</label>
+                  <input
+                    type="time"
+                    value={editForm.workStartTime}
+                    onChange={(e) => setEditForm((f) => ({ ...f, workStartTime: e.target.value }))}
+                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-gray-500 mb-1 block">{t("work_end")}</label>
+                  <input
+                    type="time"
+                    value={editForm.workEndTime}
+                    onChange={(e) => setEditForm((f) => ({ ...f, workEndTime: e.target.value }))}
+                    className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                  />
+                </div>
+              </div>
+
               <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
                 <input
                   type="checkbox"
@@ -582,7 +621,7 @@ export default function AdminUsers() {
               {(() => {
                 const tgWebApp = (window as any).Telegram?.WebApp;
                 const botUser = (tgWebApp?.initDataUnsafe?.bot?.username || "in_office_bot").replace(/^@/, "");
-                const link = `https://t.me/${botUser}?startapp=${inviteModalUser.inviteToken}`;
+                const link = `https://t.me/${botUser}?start=${inviteModalUser.inviteToken}`;
 
                 return (
                   <div className="space-y-3 pt-1">
