@@ -23,10 +23,19 @@ export function authGuard(req: Request, res: Response, next: NextFunction) {
 }
 
 export function adminGuard(req: Request, res: Response, next: NextFunction) {
-  if (!req.user || req.user.role !== "ADMIN") {
+  if (!req.user || (req.user.role !== "ADMIN" && req.user.role !== "SUPER_ADMIN")) {
     return res
       .status(403)
       .json({ message: "Bu amal faqat Administrator uchun ruxsat etilgan" });
+  }
+  next();
+}
+
+export function superAdminGuard(req: Request, res: Response, next: NextFunction) {
+  if (!req.user || req.user.role !== "SUPER_ADMIN") {
+    return res
+      .status(403)
+      .json({ message: "Bu amal faqat Bosh Administrator uchun ruxsat etilgan" });
   }
   next();
 }

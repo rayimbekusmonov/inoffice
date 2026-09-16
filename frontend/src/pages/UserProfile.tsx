@@ -67,7 +67,7 @@ export function UserProfile() {
     setMessage(null);
     try {
       const updated = await updateProfile({
-        fullName: profile?.role === "ADMIN" ? fullName.trim() : undefined,
+        fullName: (profile?.role === "ADMIN" || profile?.role === "SUPER_ADMIN") ? fullName.trim() : undefined,
         nickname: nickname.trim() || undefined,
         phoneNumber: phoneNumber.trim() || undefined,
       });
@@ -242,7 +242,7 @@ export function UserProfile() {
       </div>
 
       {/* Admin Mode Switcher Card (Faqat Admin foydalanuvchilar uchun) */}
-      {(isAdminUser || profile?.role === "ADMIN") && (
+      {(isAdminUser || profile?.role === "ADMIN" || profile?.role === "SUPER_ADMIN") && (
         <div className="rounded-3xl bg-slate-900/80 border border-slate-800/90 p-4 sm:p-5 shadow-lg backdrop-blur-sm transition-all hover:border-slate-700/80">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
@@ -347,12 +347,19 @@ export function UserProfile() {
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs">
               <span
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium ${
-                  profile?.role === "ADMIN"
+                  profile?.role === "SUPER_ADMIN"
+                    ? "bg-yellow-500/20 text-yellow-300 border border-yellow-500/40"
+                    : profile?.role === "ADMIN"
                     ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
                     : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
                 }`}
               >
-                {profile?.role === "ADMIN" ? (
+                {profile?.role === "SUPER_ADMIN" ? (
+                  <>
+                    <span>👑</span>
+                    {t("super_admin")}
+                  </>
+                ) : profile?.role === "ADMIN" ? (
                   <>
                     <IconCrown className="w-3.5 h-3.5 text-amber-400" />
                     {t("administrator")}
@@ -391,9 +398,9 @@ export function UserProfile() {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-medium text-slate-300">
-                {t("full_name_label")} {profile?.role === "ADMIN" && <span className="text-rose-400">*</span>}
+                {t("full_name_label")} {(profile?.role === "ADMIN" || profile?.role === "SUPER_ADMIN") && <span className="text-rose-400">*</span>}
               </label>
-              {profile?.role !== "ADMIN" && (
+              {profile?.role !== "ADMIN" && profile?.role !== "SUPER_ADMIN" && (
                 <span className="text-[10px] text-amber-400/90 flex items-center gap-1.5 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
                   <IconLock className="w-3 h-3 text-amber-400" />
                   {t("only_admin_can_change")}
@@ -404,16 +411,16 @@ export function UserProfile() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              disabled={profile?.role !== "ADMIN"}
-              required={profile?.role === "ADMIN"}
+              disabled={profile?.role !== "ADMIN" && profile?.role !== "SUPER_ADMIN"}
+              required={profile?.role === "ADMIN" || profile?.role === "SUPER_ADMIN"}
               placeholder="Azizbek Karimov"
               className={`w-full bg-slate-950/80 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-all ${
-                profile?.role !== "ADMIN"
+                profile?.role !== "ADMIN" && profile?.role !== "SUPER_ADMIN"
                   ? "border-slate-800 opacity-75 cursor-not-allowed text-slate-400"
                   : "border-slate-700/80 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               }`}
             />
-            {profile?.role !== "ADMIN" && (
+            {profile?.role !== "ADMIN" && profile?.role !== "SUPER_ADMIN" && (
               <p className="text-[11px] text-slate-500 mt-1">
                 {t("full_name_desc")}
               </p>

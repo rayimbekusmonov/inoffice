@@ -4,7 +4,7 @@ import { env } from "../config/env";
 export interface JwtPayload {
   userId: string; // BigInt ni string ko'rinishida saqlaymiz
   telegramId: string;
-  role: "ADMIN" | "EMPLOYEE";
+  role: "SUPER_ADMIN" | "ADMIN" | "EMPLOYEE";
   branchId: string | null;
 }
 

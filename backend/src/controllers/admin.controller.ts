@@ -312,6 +312,17 @@ export async function createUser(req: Request, res: Response) {
     }
   }
 
+  // SUPER_ADMIN rolini hech kim yarata olmaydi
+  if (role === "SUPER_ADMIN") {
+    return res.status(403).json({ message: "SUPER_ADMIN rolini yaratish mumkin emas" });
+  }
+
+  // Faqat SUPER_ADMIN ADMIN rolini bera oladi
+  const callerRole = req.user?.role;
+  if (role === "ADMIN" && callerRole !== "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Faqat Bosh Administrator yangi Admin tayinlay oladi" });
+  }
+
   const user = await prisma.user.create({
     data: {
       telegramId: parsedTelegramId,
@@ -392,6 +403,34 @@ export async function updateUser(req: Request, res: Response) {
     return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
   }
 
+  const callerRole = req.user?.role;
+  const callerId = req.user?.userId;
+
+  // SUPER_ADMIN ni hech kim o'zgartira olmaydi (o'zi bundan mustasno)
+  if (user.role === "SUPER_ADMIN" && callerId !== id) {
+    return res.status(403).json({ message: "Bosh Administratorni o'zgartira olmaysiz" });
+  }
+
+  // Faqat SUPER_ADMIN boshqa ADMIN ni o'zgartira oladi
+  if (user.role === "ADMIN" && callerRole !== "SUPER_ADMIN" && callerId !== id) {
+    return res.status(403).json({ message: "Faqat Bosh Administrator boshqa adminni tahrirlay oladi" });
+  }
+
+  // Hech kim yangi SUPER_ADMIN tayinlay olmaydi
+  if (role === "SUPER_ADMIN" && user.role !== "SUPER_ADMIN") {
+    return res.status(403).json({ message: "SUPER_ADMIN rolini berish mumkin emas" });
+  }
+
+  // Faqat SUPER_ADMIN boshqa foydalanuvchining rolini o'zgartira oladi
+  if (role !== undefined && role !== user.role && callerRole !== "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Faqat Bosh Administrator rollarni o'zgartira oladi" });
+  }
+
+  // Foydalanuvchi o'z rolini o'zi o'zgartira olmaydi
+  if (callerId === id && role !== undefined && role !== user.role) {
+    return res.status(400).json({ message: "O'z shaxsiy rolingizni o'zgartira olmaysiz" });
+  }
+
   let cleanNickname = nickname !== undefined
     ? (nickname ? nickname.replace(/^@+/, "").trim().slice(0, 50) : null)
     : undefined;
@@ -421,7 +460,9 @@ export async function updateUser(req: Request, res: Response) {
       ...(shouldSyncUsername && { telegramUsername: cleanNickname }),
       ...(avatarUrl !== undefined && { avatarUrl }),
       ...(phoneNumber !== undefined && { phoneNumber }),
-      ...(role !== undefined && { role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE" }),
+      ...(user.role !== "SUPER_ADMIN" && role !== undefined && {
+        role: role === "ADMIN" ? "ADMIN" : "EMPLOYEE",
+      }),
       ...(branchId !== undefined && { branchId: branchId ? BigInt(branchId) : null }),
       ...(isActive !== undefined && { isActive: Boolean(isActive) }),
       ...(workStartTime !== undefined && {
@@ -470,6 +511,21 @@ export async function deactivateUser(req: Request, res: Response) {
     return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
   }
 
+  // O'zini o'zi deaktivatsiya qila olmasligi kerak
+  if (req.user?.userId === id) {
+    return res.status(400).json({ message: "O'z shaxsiy hisobingizni deaktivatsiya qila olmaysiz" });
+  }
+
+  // SUPER_ADMIN deaktivatsiya qilinmaydi
+  if (user.role === "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Bosh Administratorni deaktivatsiya qilib bo'lmaydi" });
+  }
+
+  // Faqat SUPER_ADMIN boshqa ADMIN ni deaktivatsiya qila oladi
+  if (user.role === "ADMIN" && req.user?.role !== "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Faqat Bosh Administrator boshqa adminni deaktivatsiya qila oladi" });
+  }
+
   await prisma.user.update({
     where: { id: BigInt(id) },
     data: { isActive: false },
@@ -491,6 +547,16 @@ export async function deleteUserPermanently(req: Request, res: Response) {
   const user = await prisma.user.findUnique({ where: { id: targetId } });
   if (!user) {
     return res.status(404).json({ message: "Foydalanuvchi topilmadi" });
+  }
+
+  // SUPER_ADMIN hech qachon o'chirilmaydi
+  if (user.role === "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Bosh Administratorni o'chirish mumkin emas" });
+  }
+
+  // Faqat SUPER_ADMIN boshqa ADMIN ni o'chira oladi
+  if (user.role === "ADMIN" && req.user?.role !== "SUPER_ADMIN") {
+    return res.status(403).json({ message: "Faqat Bosh Administrator boshqa adminni o'chira oladi" });
   }
 
   // 1. Agar foydalanuvchi boshqa arizalarni review qilgan admin bo'lsa, reviewedBy ni tozalaymiz

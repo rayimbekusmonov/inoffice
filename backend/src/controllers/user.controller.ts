@@ -48,7 +48,7 @@ export async function getProfile(req: Request, res: Response) {
  */
 export async function updateProfile(req: Request, res: Response) {
   const userId = BigInt(req.user!.userId);
-  const isAdmin = req.user!.role === "ADMIN";
+  const isAdmin = req.user!.role === "ADMIN" || req.user!.role === "SUPER_ADMIN";
   const { fullName, nickname, phoneNumber } = req.body;
 
   if (isAdmin && fullName !== undefined && (!fullName || !fullName.trim())) {

@@ -25,7 +25,7 @@ CREATE TABLE users (
     nickname VARCHAR(50),
     avatar_url VARCHAR(500),
     phone_number VARCHAR(20),
-    role VARCHAR(20) NOT NULL DEFAULT 'EMPLOYEE', -- 'ADMIN', 'EMPLOYEE'
+    role VARCHAR(20) NOT NULL DEFAULT 'EMPLOYEE', -- 'SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'
     branch_id BIGINT REFERENCES branches(id) ON DELETE SET NULL,
     work_start_time TIME NOT NULL DEFAULT '09:00:00',
     work_end_time TIME NOT NULL DEFAULT '18:00:00',

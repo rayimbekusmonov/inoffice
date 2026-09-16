@@ -14,9 +14,11 @@ import {
   IconClose,
   IconAlert,
   IconClock,
+  IconLock,
 } from "../components/Icons";
 import LocationPickerMap from "../components/LocationPickerMap";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAdminMode } from "../context/AdminModeContext";
 
 function formatHourMinute(iso: string | null | undefined, fallback: string): string {
   if (!iso) return fallback;
@@ -32,6 +34,7 @@ function formatHourMinute(iso: string | null | undefined, fallback: string): str
 
 export default function AdminBranches() {
   const { t } = useLanguage();
+  const { isSuperAdmin } = useAdminMode();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [name, setName] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -327,13 +330,23 @@ export default function AdminBranches() {
                 <IconEdit className="w-3.5 h-3.5" />
                 <span>{t("btn_edit")}</span>
               </button>
-              <button
-                onClick={() => openDelete(b)}
-                className="flex items-center gap-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition-colors"
-              >
-                <IconTrash className="w-3.5 h-3.5" />
-                <span>{t("btn_deactivate")}</span>
-              </button>
+              {isSuperAdmin ? (
+                <button
+                  onClick={() => openDelete(b)}
+                  className="flex items-center gap-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition-colors"
+                >
+                  <IconTrash className="w-3.5 h-3.5" />
+                  <span>{t("btn_deactivate")}</span>
+                </button>
+              ) : (
+                <div
+                  className="flex items-center gap-1 text-xs font-medium text-gray-400 bg-gray-50 px-2.5 py-1.5 rounded-xl border border-gray-100 cursor-not-allowed"
+                  title={t("only_super_admin_can_delete_branch")}
+                >
+                  <IconLock className="w-3.5 h-3.5 text-gray-400" />
+                  <span>{t("btn_deactivate")}</span>
+                </div>
+              )}
             </div>
           </div>
         ))}

@@ -27,8 +27,9 @@ model Branch {
   @@map("branches")
 }
 
-// Rol turlari (DDL izohidagi 'ADMIN' | 'EMPLOYEE')
+// Rol turlari (Ierarxiya: SUPER_ADMIN > ADMIN > EMPLOYEE)
 enum UserRole {
+  SUPER_ADMIN
   ADMIN
   EMPLOYEE
 }

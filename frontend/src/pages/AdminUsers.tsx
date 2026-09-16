@@ -8,8 +8,10 @@ import {
   listBranches,
   listUsers,
   updateUser,
+  UserRole,
 } from "../api/endpoints";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAdminMode } from "../context/AdminModeContext";
 import { openTelegramLink } from "../telegram";
 import {
   IconInfo,
@@ -22,10 +24,13 @@ import {
   IconSend,
   IconHourglass,
   IconTrash,
+  IconLock,
+  IconCrown,
 } from "../components/Icons";
 
 export default function AdminUsers() {
   const { t } = useLanguage();
+  const { currentUser, isSuperAdmin } = useAdminMode();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -35,7 +40,7 @@ export default function AdminUsers() {
     telegramUsername: "",
     fullName: "",
     branchId: "",
-    role: "EMPLOYEE" as "ADMIN" | "EMPLOYEE",
+    role: "EMPLOYEE" as UserRole,
   });
 
   // Taklif havolasi modali
@@ -64,7 +69,7 @@ export default function AdminUsers() {
     fullName: "",
     nickname: "",
     branchId: "",
-    role: "EMPLOYEE" as "ADMIN" | "EMPLOYEE",
+    role: "EMPLOYEE" as UserRole,
     isActive: true,
     workStartTime: "09:00",
     workEndTime: "18:00",
@@ -75,6 +80,7 @@ export default function AdminUsers() {
   const [editError, setEditError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [filterActive, setFilterActive] = useState<"all" | "active" | "inactive">("active");
+  const [filterRole, setFilterRole] = useState<"all" | "EMPLOYEE" | "ADMIN" | "SUPER_ADMIN">("all");
 
   async function load() {
     const [u, b] = await Promise.all([listUsers(), listBranches()]);
@@ -86,6 +92,29 @@ export default function AdminUsers() {
     load().catch(() => {});
   }, []);
 
+  // Ruxsatlar mantiqi
+  const isSelf = (targetId: string) => currentUser?.id === targetId;
+
+  const canEditUser = (u: AdminUser) => {
+    if (isSuperAdmin) return true;
+    if (isSelf(u.id)) return true;
+    return u.role === "EMPLOYEE";
+  };
+
+  const canDeactivateUser = (u: AdminUser) => {
+    if (isSelf(u.id)) return false;
+    if (u.role === "SUPER_ADMIN") return false;
+    if (isSuperAdmin) return true;
+    return u.role === "EMPLOYEE";
+  };
+
+  const canDeleteUser = (u: AdminUser) => {
+    if (isSelf(u.id)) return false;
+    if (u.role === "SUPER_ADMIN") return false;
+    if (isSuperAdmin) return true;
+    return u.role === "EMPLOYEE";
+  };
+
   // --- Qo'shish ---
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -93,6 +122,10 @@ export default function AdminUsers() {
     setAddSuccess(null);
     if (!addForm.fullName.trim()) {
       setAddError(t("fullname_not_empty"));
+      return;
+    }
+    if (addForm.role === "ADMIN" && !isSuperAdmin) {
+      setAddError(t("only_super_admin_can_assign_admin"));
       return;
     }
     setSubmitting(true);
@@ -152,7 +185,8 @@ export default function AdminUsers() {
         fullName: editForm.fullName,
         nickname: editForm.nickname.trim() || undefined,
         branchId: editForm.branchId || null,
-        role: editForm.role,
+        // SUPER_ADMIN roli o'zgartirilmaydi
+        role: editingUser.role === "SUPER_ADMIN" ? undefined : editForm.role,
         isActive: editForm.isActive,
         workStartTime: editForm.workStartTime ? `${editForm.workStartTime}:00` : undefined,
         workEndTime: editForm.workEndTime ? `${editForm.workEndTime}:00` : undefined,
@@ -172,8 +206,8 @@ export default function AdminUsers() {
     try {
       await deactivateUser(user.id);
       await load();
-    } catch {
-      alert(t("error_occurred"));
+    } catch (err: any) {
+      alert(err?.response?.data?.message || t("error_occurred"));
     }
   }
 
@@ -182,8 +216,8 @@ export default function AdminUsers() {
     try {
       await updateUser(user.id, { isActive: true });
       await load();
-    } catch {
-      alert(t("error_occurred"));
+    } catch (err: any) {
+      alert(err?.response?.data?.message || t("error_occurred"));
     }
   }
 
@@ -207,15 +241,20 @@ export default function AdminUsers() {
 
   // Filtr
   const filteredUsers = users.filter((u) => {
-    if (filterActive === "active") return u.isActive;
-    if (filterActive === "inactive") return !u.isActive;
+    if (filterActive === "active" && !u.isActive) return false;
+    if (filterActive === "inactive" && u.isActive) return false;
+    if (filterRole !== "all" && u.role !== filterRole) return false;
     return true;
   });
 
-  const roleLabel = (role: string) => (role === "ADMIN" ? t("administrator") : t("employee"));
+  const roleLabel = (role: string) => {
+    if (role === "SUPER_ADMIN") return t("super_admin");
+    if (role === "ADMIN") return t("administrator");
+    return t("employee");
+  };
 
   return (
-    <div className="max-w-lg mx-auto p-4 space-y-5">
+    <div className="max-w-lg mx-auto p-4 space-y-5 pb-24">
       <h1 className="text-xl font-bold text-gray-800 mt-2">{t("nav_users")}</h1>
 
       {/* Yangi xodim qo'shish */}
@@ -290,14 +329,24 @@ export default function AdminUsers() {
             </option>
           ))}
         </select>
-        <select
-          value={addForm.role}
-          onChange={(e) => setAddForm((f) => ({ ...f, role: e.target.value as any }))}
-          className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
-        >
-          <option value="EMPLOYEE">{t("employee")}</option>
-          <option value="ADMIN">{t("administrator")}</option>
-        </select>
+        <div className="space-y-1">
+          <select
+            value={addForm.role}
+            onChange={(e) => setAddForm((f) => ({ ...f, role: e.target.value as UserRole }))}
+            className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 bg-white"
+          >
+            <option value="EMPLOYEE">{t("employee")}</option>
+            {isSuperAdmin && (
+              <option value="ADMIN">{t("administrator")}</option>
+            )}
+          </select>
+          {!isSuperAdmin && (
+            <p className="text-[11px] text-gray-400 flex items-center gap-1.5 bg-gray-50 p-2 rounded-xl border border-gray-100">
+              <IconInfo className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+              <span>{t("only_super_admin_can_assign_admin")}</span>
+            </p>
+          )}
+        </div>
         <button
           type="submit"
           disabled={submitting}
@@ -309,24 +358,39 @@ export default function AdminUsers() {
 
       {/* Ro'yxat va filtr */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <p className="text-sm font-semibold text-gray-500">
             {t("users_count")} ({filteredUsers.length})
           </p>
-          <div className="flex gap-1 bg-gray-100 rounded-lg p-1 text-xs">
-            {(["active", "inactive", "all"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilterActive(f)}
-                className={`px-2 py-1 rounded-md transition-colors ${
-                  filterActive === f
-                    ? "bg-white shadow-sm text-gray-800 font-semibold"
-                    : "text-gray-500"
-                }`}
-              >
-                {f === "active" ? t("active_users") : f === "inactive" ? t("inactive_users") : t("all_users")}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-1.5 items-center">
+            {/* Faollik filtri */}
+            <div className="flex gap-1 bg-gray-100 rounded-lg p-1 text-xs">
+              {(["active", "inactive", "all"] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilterActive(f)}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    filterActive === f
+                      ? "bg-white shadow-sm text-gray-800 font-semibold"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {f === "active" ? t("active_users") : f === "inactive" ? t("inactive_users") : t("all_users")}
+                </button>
+              ))}
+            </div>
+
+            {/* Rol filtri */}
+            <select
+              value={filterRole}
+              onChange={(e) => setFilterRole(e.target.value as any)}
+              className="bg-gray-100 border-none rounded-lg px-2 py-1.5 text-xs text-gray-700 outline-none font-medium"
+            >
+              <option value="all">{t("all_users")}</option>
+              <option value="EMPLOYEE">{t("employee")}</option>
+              <option value="ADMIN">{t("administrator")}</option>
+              <option value="SUPER_ADMIN">👑 {t("super_admin")}</option>
+            </select>
           </div>
         </div>
 
@@ -334,122 +398,169 @@ export default function AdminUsers() {
           <p className="text-gray-400 text-sm text-center py-6">{t("no_users_found")}</p>
         )}
 
-        {filteredUsers.map((u) => (
-          <div
-            key={u.id}
-            className={`bg-white rounded-xl p-4 border transition-all ${
-              u.isActive ? "border-gray-100" : "border-gray-200 opacity-60"
-            }`}
-          >
-            <div className="flex justify-between items-start gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                {u.avatarUrl ? (
-                  <img
-                    src={u.avatarUrl}
-                    alt={u.fullName}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-200"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
-                    {u.fullName.charAt(0)}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <p className="font-semibold text-gray-800 text-sm truncate">{u.fullName}</p>
-                    {u.nickname && u.nickname.toLowerCase() !== "user" && (
-                      <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0">
-                        @{u.nickname.replace(/^@+/, "")}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {u.branch?.name ?? t("no_branch_assigned")}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                    {u.telegramId ? (
-                      <span className="text-[11px] text-gray-400">ID: {u.telegramId}</span>
-                    ) : (
-                      <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                        <IconHourglass className="w-3 h-3 text-amber-600 animate-pulse" />
-                        <span>{t("pending_activation")}</span>
-                      </span>
-                    )}
-                    {u.telegramUsername && u.telegramUsername.toLowerCase() !== "user" && (
-                      <span className="text-[11px] text-blue-600 font-medium">
-                        @{u.telegramUsername.replace(/^@+/, "")}
-                      </span>
-                    )}
-                  </div>
-                  {u.inviteToken && !u.telegramId && (
-                    <button
-                      type="button"
-                      onClick={() => setInviteModalUser({ fullName: u.fullName, inviteToken: u.inviteToken! })}
-                      className="text-[11px] text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1.5 mt-1.5"
+        {filteredUsers.map((u) => {
+          const userCanEdit = canEditUser(u);
+          const userCanDeactivate = canDeactivateUser(u);
+          const userCanDelete = canDeleteUser(u);
+
+          return (
+            <div
+              key={u.id}
+              className={`bg-white rounded-xl p-4 border transition-all ${
+                u.isActive ? "border-gray-100" : "border-gray-200 opacity-60"
+              }`}
+            >
+              <div className="flex justify-between items-start gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  {u.avatarUrl ? (
+                    <img
+                      src={u.avatarUrl}
+                      alt={u.fullName}
+                      className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-200"
+                    />
+                  ) : (
+                    <div
+                      className={`w-10 h-10 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0 ${
+                        u.role === "SUPER_ADMIN"
+                          ? "bg-gradient-to-tr from-amber-500 to-yellow-500 shadow-sm"
+                          : "bg-gradient-to-tr from-indigo-500 to-purple-600"
+                      }`}
                     >
-                      <IconLink className="w-3 h-3" />
-                      <span>{t("invite_link_btn")}</span>
-                    </button>
+                      {u.fullName.charAt(0)}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <p className="font-semibold text-gray-800 text-sm truncate">{u.fullName}</p>
+                      {u.nickname && u.nickname.toLowerCase() !== "user" && (
+                        <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0">
+                          @{u.nickname.replace(/^@+/, "")}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {u.branch?.name ?? t("no_branch_assigned")}
+                    </p>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      {u.telegramId ? (
+                        <span className="text-[11px] text-gray-400">ID: {u.telegramId}</span>
+                      ) : (
+                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <IconHourglass className="w-3 h-3 text-amber-600 animate-pulse" />
+                          <span>{t("pending_activation")}</span>
+                        </span>
+                      )}
+                      {u.telegramUsername && u.telegramUsername.toLowerCase() !== "user" && (
+                        <span className="text-[11px] text-blue-600 font-medium">
+                          @{u.telegramUsername.replace(/^@+/, "")}
+                        </span>
+                      )}
+                    </div>
+                    {u.inviteToken && !u.telegramId && (
+                      <button
+                        type="button"
+                        onClick={() => setInviteModalUser({ fullName: u.fullName, inviteToken: u.inviteToken! })}
+                        className="text-[11px] text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1.5 mt-1.5"
+                      >
+                        <IconLink className="w-3 h-3" />
+                        <span>{t("invite_link_btn")}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-medium inline-flex items-center gap-1 ${
+                      u.role === "SUPER_ADMIN"
+                        ? "bg-amber-100 text-amber-900 border border-amber-300 font-semibold shadow-xs"
+                        : u.role === "ADMIN"
+                        ? "bg-purple-100 text-purple-700"
+                        : "bg-blue-100 text-blue-700"
+                    }`}
+                  >
+                    {u.role === "SUPER_ADMIN" && <IconCrown className="w-3 h-3 text-amber-600" />}
+                    <span>{roleLabel(u.role)}</span>
+                  </span>
+                  {!u.isActive && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600">
+                      {t("inactive_users")}
+                    </span>
                   )}
                 </div>
               </div>
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                    u.role === "ADMIN"
-                      ? "bg-purple-100 text-purple-700"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {roleLabel(u.role)}
-                </span>
-                {!u.isActive && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-                    {t("inactive_users")}
-                  </span>
+
+              {/* Tugmalar */}
+              <div className="flex items-center gap-2 mt-3">
+                {userCanEdit ? (
+                  <button
+                    onClick={() => openEdit(u)}
+                    className="flex-1 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <IconEdit className="w-3.5 h-3.5 text-gray-500" />
+                    <span>{t("btn_edit")}</span>
+                  </button>
+                ) : (
+                  <div
+                    className="flex-1 py-2 rounded-xl border border-gray-100 text-gray-400 text-xs font-medium flex items-center justify-center gap-1.5 bg-gray-50 cursor-not-allowed"
+                    title={u.role === "SUPER_ADMIN" ? t("cannot_modify_super_admin") : t("only_super_admin_can_assign_admin")}
+                  >
+                    <IconLock className="w-3.5 h-3.5 text-gray-400" />
+                    <span>{t("btn_edit")}</span>
+                  </div>
+                )}
+
+                {userCanDeactivate ? (
+                  u.isActive ? (
+                    <button
+                      onClick={() => handleDeactivate(u)}
+                      className="flex-1 py-2 rounded-xl border border-amber-200 text-amber-700 text-xs font-semibold hover:bg-amber-50 transition-colors flex items-center justify-center gap-1.5"
+                      title={t("btn_deactivate")}
+                    >
+                      <IconUserX className="w-3.5 h-3.5 text-amber-600" />
+                      <span>{t("btn_deactivate")}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleActivate(u)}
+                      className="flex-1 py-2 rounded-xl border border-green-200 text-green-700 text-xs font-semibold hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5"
+                      title={t("btn_activate")}
+                    >
+                      <IconCheck className="w-3.5 h-3.5 text-green-600" />
+                      <span>{t("btn_activate")}</span>
+                    </button>
+                  )
+                ) : u.role === "SUPER_ADMIN" ? (
+                  <div
+                    className="flex-1 py-2 rounded-xl border border-amber-100 text-amber-600/70 text-[11px] font-medium flex items-center justify-center gap-1 bg-amber-50/50 cursor-not-allowed"
+                    title={t("cannot_modify_super_admin")}
+                  >
+                    <IconCrown className="w-3 h-3 text-amber-500" />
+                    <span>{t("super_admin")}</span>
+                  </div>
+                ) : isSelf(u.id) ? null : (
+                  <div
+                    className="flex-1 py-2 rounded-xl border border-gray-100 text-gray-400 text-xs font-medium flex items-center justify-center gap-1 bg-gray-50 cursor-not-allowed"
+                    title={t("only_super_admin_can_assign_admin")}
+                  >
+                    <IconLock className="w-3.5 h-3.5 text-gray-400" />
+                    <span>{u.isActive ? t("btn_deactivate") : t("btn_activate")}</span>
+                  </div>
+                )}
+
+                {userCanDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setDeletingUser(u)}
+                    className="p-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 active:scale-95 transition-all flex items-center justify-center shrink-0"
+                    title={t("btn_delete_permanently")}
+                  >
+                    <IconTrash className="w-4 h-4 text-red-500" />
+                  </button>
                 )}
               </div>
             </div>
-
-            {/* Tugmalar */}
-            <div className="flex items-center gap-2 mt-3">
-              <button
-                onClick={() => openEdit(u)}
-                className="flex-1 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
-              >
-                <IconEdit className="w-3.5 h-3.5 text-gray-500" />
-                <span>{t("btn_edit")}</span>
-              </button>
-              {u.isActive ? (
-                <button
-                  onClick={() => handleDeactivate(u)}
-                  className="flex-1 py-2 rounded-xl border border-amber-200 text-amber-700 text-xs font-semibold hover:bg-amber-50 transition-colors flex items-center justify-center gap-1.5"
-                  title={t("btn_deactivate")}
-                >
-                  <IconUserX className="w-3.5 h-3.5 text-amber-600" />
-                  <span>{t("btn_deactivate")}</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleActivate(u)}
-                  className="flex-1 py-2 rounded-xl border border-green-200 text-green-700 text-xs font-semibold hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5"
-                  title={t("btn_activate")}
-                >
-                  <IconCheck className="w-3.5 h-3.5 text-green-600" />
-                  <span>{t("btn_activate")}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setDeletingUser(u)}
-                className="p-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 active:scale-95 transition-all flex items-center justify-center shrink-0"
-                title={t("btn_delete_permanently")}
-              >
-                <IconTrash className="w-4 h-4 text-red-500" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Tahrirlash modali */}
@@ -457,7 +568,15 @@ export default function AdminUsers() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up shadow-2xl safe-area-bottom pb-8 sm:pb-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800 text-base">{t("edit_user_title")}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold text-gray-800 text-base">{t("edit_user_title")}</h2>
+                {editingUser.role === "SUPER_ADMIN" && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-semibold inline-flex items-center gap-1">
+                    <IconCrown className="w-3 h-3 text-amber-600" />
+                    <span>{t("super_admin")}</span>
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => setEditingUser(null)}
                 className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center text-sm font-bold transition-colors"
@@ -509,14 +628,32 @@ export default function AdminUsers() {
 
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">{t("position_label")}</label>
-                <select
-                  value={editForm.role}
-                  onChange={(e) => setEditForm((f) => ({ ...f, role: e.target.value as any }))}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
-                >
-                  <option value="EMPLOYEE">{t("employee")}</option>
-                  <option value="ADMIN">{t("administrator")}</option>
-                </select>
+                {editingUser.role === "SUPER_ADMIN" ? (
+                  <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-sm font-semibold">
+                    <IconCrown className="w-4 h-4 text-amber-600" />
+                    <span>{t("super_admin")} ({t("cannot_modify_super_admin")})</span>
+                  </div>
+                ) : (
+                  <>
+                    <select
+                      value={editForm.role}
+                      disabled={!isSuperAdmin}
+                      onChange={(e) => setEditForm((f) => ({ ...f, role: e.target.value as UserRole }))}
+                      className={`w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white ${
+                        !isSuperAdmin ? "opacity-60 cursor-not-allowed bg-gray-50" : ""
+                      }`}
+                    >
+                      <option value="EMPLOYEE">{t("employee")}</option>
+                      <option value="ADMIN">{t("administrator")}</option>
+                    </select>
+                    {!isSuperAdmin && (
+                      <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
+                        <IconLock className="w-3 h-3 text-gray-400" />
+                        <span>{t("only_super_admin_can_assign_admin")}</span>
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -544,8 +681,9 @@ export default function AdminUsers() {
                 <input
                   type="checkbox"
                   checked={editForm.isActive}
+                  disabled={editingUser.role === "SUPER_ADMIN"}
                   onChange={(e) => setEditForm((f) => ({ ...f, isActive: e.target.checked }))}
-                  className="w-4 h-4 accent-blue-600 rounded"
+                  className="w-4 h-4 accent-blue-600 rounded disabled:opacity-50"
                 />
                 <span className="text-sm font-medium text-gray-700">{t("active_can_login")}</span>
               </label>
@@ -569,20 +707,22 @@ export default function AdminUsers() {
               </button>
             </div>
 
-            <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  const toDel = editingUser;
-                  setEditingUser(null);
-                  setDeletingUser(toDel);
-                }}
-                className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1.5 py-1.5 px-2 rounded-lg hover:bg-red-50 transition-colors"
-              >
-                <IconTrash className="w-3.5 h-3.5" />
-                <span>{t("delete_permanently")}</span>
-              </button>
-            </div>
+            {canDeleteUser(editingUser) && (
+              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const toDel = editingUser;
+                    setEditingUser(null);
+                    setDeletingUser(toDel);
+                  }}
+                  className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1.5 py-1.5 px-2 rounded-lg hover:bg-red-50 transition-colors"
+                >
+                  <IconTrash className="w-3.5 h-3.5" />
+                  <span>{t("delete_permanently")}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

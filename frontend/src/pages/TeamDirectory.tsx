@@ -327,11 +327,16 @@ export default function TeamDirectory() {
                       <IconMapPin className="w-3 h-3 text-gray-400 shrink-0" />
                       <span>{c.branchName}</span>
                     </span>
-                    {c.role === "ADMIN" && (
+                    {c.role === "SUPER_ADMIN" ? (
+                      <span className="text-[10px] text-amber-800 font-semibold bg-amber-100/80 px-1.5 py-0.2 rounded border border-amber-300 inline-flex items-center gap-1 shadow-xs">
+                        <span>👑</span>
+                        <span>{t("super_admin")}</span>
+                      </span>
+                    ) : c.role === "ADMIN" ? (
                       <span className="text-[10px] text-amber-600 font-semibold bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
                         {t("admin")}
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </div>

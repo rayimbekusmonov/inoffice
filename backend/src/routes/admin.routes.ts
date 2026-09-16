@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authGuard, adminGuard } from "../middleware/auth.middleware";
+import { authGuard, adminGuard, superAdminGuard } from "../middleware/auth.middleware";
 import {
   dashboardToday,
   createBranch,
@@ -25,7 +25,7 @@ router.get("/dashboard/today", dashboardToday);
 router.post("/branches", createBranch);
 router.get("/branches", listBranches);
 router.patch("/branches/:id", updateBranch);
-router.delete("/branches/:id", deleteBranch);
+router.delete("/branches/:id", superAdminGuard, deleteBranch);
 
 router.post("/users", createUser);
 router.get("/users", listUsers);

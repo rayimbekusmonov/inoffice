@@ -79,6 +79,7 @@ export default function App() {
         const { token, user } = await telegramLogin(initData);
         setAuthToken(token);
         setUser(user);
+        localStorage.setItem("user", JSON.stringify(user));
       } catch (err: any) {
         setError(
           err?.response?.data?.message ||
@@ -117,7 +118,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      <AdminModeProvider isAdminUser={user.role === "ADMIN"}>
+      <AdminModeProvider currentUser={user} isAdminUser={user.role === "ADMIN" || user.role === "SUPER_ADMIN"}>
         <BrowserRouter>
           <TelegramBackButtonManager />
           <AppContent user={user} />

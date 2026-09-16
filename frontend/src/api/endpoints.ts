@@ -1,12 +1,14 @@
 import { apiClient } from "./client";
 
+export type UserRole = "SUPER_ADMIN" | "ADMIN" | "EMPLOYEE";
+
 export interface AuthUser {
   id: string;
   fullName: string;
   nickname?: string | null;
   telegramUsername?: string | null;
   avatarUrl?: string | null;
-  role: "ADMIN" | "EMPLOYEE";
+  role: UserRole;
   branch: { id: string; name: string } | null;
 }
 
@@ -47,7 +49,7 @@ export interface UserProfile {
   nickname: string | null;
   avatarUrl: string | null;
   phoneNumber: string | null;
-  role: "ADMIN" | "EMPLOYEE";
+  role: UserRole;
   workStartTime: string | null;
   workEndTime: string | null;
   gracePeriodMinutes: number;
@@ -89,7 +91,7 @@ export interface ColleagueItem {
   telegramId: string;
   telegramUsername?: string | null;
   branchName: string;
-  role: "ADMIN" | "EMPLOYEE";
+  role: UserRole;
   status: "IN_OFFICE" | "OUT_OF_OFFICE" | "ON_LEAVE";
 }
 
@@ -274,7 +276,7 @@ export interface AdminUser {
   fullName: string;
   nickname?: string | null;
   avatarUrl?: string | null;
-  role: "ADMIN" | "EMPLOYEE";
+  role: UserRole;
   isActive: boolean;
   phoneNumber: string | null;
   workStartTime: string | null;
@@ -295,7 +297,7 @@ export async function createUser(payload: {
   telegramId?: string;
   telegramUsername?: string;
   phoneNumber?: string;
-  role?: "ADMIN" | "EMPLOYEE";
+  role?: UserRole;
   branchId?: string;
 }) {
   const { data } = await apiClient.post<{
@@ -316,7 +318,7 @@ export async function updateUser(
     nickname?: string;
     avatarUrl?: string;
     phoneNumber?: string;
-    role?: "ADMIN" | "EMPLOYEE";
+    role?: UserRole;
     branchId?: string | null;
     isActive?: boolean;
     workStartTime?: string;

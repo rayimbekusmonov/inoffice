@@ -274,6 +274,11 @@ export const translations = {
     delete_permanently: "Butunlay o'chirish",
     user_deleted_success: "Xodim tizimdan butunlay o'chirildi",
     cannot_delete_self: "O'z shaxsiy hisobingizni o'chira olmaysiz",
+    super_admin: "Bosh Administrator",
+    super_admin_badge: "👑 Bosh Administrator",
+    only_super_admin_can_assign_admin: "Faqat Bosh Administrator yangi Admin tayinlay oladi",
+    cannot_modify_super_admin: "O'zgartirib bo'lmaydi",
+    only_super_admin_can_delete_branch: "Faqat Bosh Administrator filialni o'chira oladi",
   },
 
   ru: {
@@ -549,6 +554,11 @@ export const translations = {
     delete_permanently: "Удалить навсегда",
     user_deleted_success: "Сотрудник навсегда удален из системы",
     cannot_delete_self: "Вы не можете удалить свой собственный аккаунт",
+    super_admin: "Главный Администратор",
+    super_admin_badge: "👑 Главный Администратор",
+    only_super_admin_can_assign_admin: "Только Главный Администратор может назначать Администраторов",
+    cannot_modify_super_admin: "Нельзя изменить",
+    only_super_admin_can_delete_branch: "Только Главный Администратор может удалять филиалы",
   },
 };
 
