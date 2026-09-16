@@ -50,6 +50,10 @@ app.use(
   express.static(path.resolve(process.cwd(), "uploads"))
 );
 
+app.get("/", (_req, res) => {
+  res.json({ status: "ok", service: "InOffice API", time: new Date().toISOString() });
+});
+
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
 });
