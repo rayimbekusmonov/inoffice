@@ -7,6 +7,7 @@ import {
   combineDateWithUzTime,
   formatUzTime,
 } from "../utils/timezone";
+import { sendTelegramMessage } from "./telegramBot.service";
 
 export class CheckInError extends Error {
   status: number;
@@ -155,6 +156,14 @@ export async function performCheckIn(params: CheckInParams) {
         },
       });
 
+  if (user.telegramId) {
+    sendTelegramMessage(
+      user.telegramId.toString(),
+      "✅ <b>Check-in muvaffaqiyatli amalga oshirildi!</b>\n\n" +
+      "📍 Iltimos, pastdagi klip 📎 (yoki xabarlar menyusi) orqali <b>8 soatlik Jonli Lokatsiyangizni</b> ushbu botga ulashing. Bu ish kuni davomida ofisda ekanligingizni fonda tasdiqlab turadi."
+    ).catch(() => {});
+  }
+
   return attendance;
 }
 
@@ -190,14 +199,30 @@ export async function performCheckOut(userId: bigint) {
     status = AttendanceStatus.LATE;
   }
 
+  const inOfficeMinutes = Math.max(0, workedMinutes - attendance.awayMinutes);
+
   const updated = await prisma.attendance.update({
     where: { id: attendance.id },
     data: {
       checkOutTime: now,
       workedMinutes,
+      inOfficeMinutes,
+      isLiveActive: false,
+      currentLocationStatus: "CHECKED_OUT",
       status,
     },
   });
+
+  if (user.telegramId) {
+    sendTelegramMessage(
+      user.telegramId.toString(),
+      `👋 <b>Ish kuningiz yakunlandi (Check-out)!</b>\n\n` +
+      `⏱ Jami ishlagan vaqtingiz: ${Math.floor(workedMinutes / 60)}s ${workedMinutes % 60}d\n` +
+      `🏢 Ofisda bo'lgan vaqt: ${Math.floor(inOfficeMinutes / 60)}s ${inOfficeMinutes % 60}d\n` +
+      `🚶 Ofisdan tashqarida bo'lgan vaqt: ${Math.floor(attendance.awayMinutes / 60)}s ${attendance.awayMinutes % 60}d\n\n` +
+      `Xayr, salomat bo'ling!`
+    ).catch(() => {});
+  }
 
   return updated;
 }
@@ -251,6 +276,11 @@ export async function getMySummary(userId: bigint, month: number, year: number) 
       status: r.status,
       lateMinutes: r.lateMinutes,
       workedMinutes: r.workedMinutes,
+      inOfficeMinutes: r.inOfficeMinutes,
+      awayMinutes: r.awayMinutes,
+      isLiveActive: r.isLiveActive,
+      currentLocationStatus: r.currentLocationStatus,
+      lastLocationAt: r.lastLocationAt,
       selfieUrl: r.selfieUrl,
     })),
     totals: {

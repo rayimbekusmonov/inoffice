@@ -14,6 +14,7 @@ import {
   exportExcel,
   listLeaveRequests,
   reviewLeaveRequest,
+  getAttendanceMovementsHandler,
 } from "../controllers/admin.controller";
 
 const router = Router();
@@ -37,5 +38,7 @@ router.get("/reports/export-excel", exportExcel);
 
 router.get("/leave-requests", listLeaveRequests);
 router.patch("/leave-requests/:id", reviewLeaveRequest);
+
+router.get("/attendances/:attendanceId/movements", getAttendanceMovementsHandler);
 
 export default router;

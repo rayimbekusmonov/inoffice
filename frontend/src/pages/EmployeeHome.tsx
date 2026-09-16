@@ -10,7 +10,7 @@ import {
   ApprovedLeaveToday,
   ApprovedLeaveItem,
 } from "../api/endpoints";
-import { hapticError, hapticSuccess } from "../telegram";
+import { hapticError, hapticSuccess, openTelegramLink } from "../telegram";
 import { IconSun } from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -122,7 +122,6 @@ export default function EmployeeHome() {
         </div>
       )}
 
-      {/* Davomat holati kartasi (har doim ochiq: xodim ta'tilda bo'lsa ham ishga kelsa check-in qila oladi) */}
       <StatusCard
         isCheckedIn={!!today?.checkInTime}
         isCheckedOut={!!today?.checkOutTime}
@@ -131,6 +130,68 @@ export default function EmployeeHome() {
         onCheckOut={handleCheckOut}
         loading={loading}
       />
+
+      {/* Jonli lokatsiya holati kartasi */}
+      {today?.checkInTime && !today?.checkOutTime && (
+        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-3 w-3">
+                {today.isLiveActive && today.currentLocationStatus === "IN_OFFICE" ? (
+                  <>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                  </>
+                ) : today.currentLocationStatus === "OUT_OF_OFFICE" ? (
+                  <>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                  </>
+                ) : (
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-400"></span>
+                )}
+              </span>
+              <p className="text-xs font-bold text-gray-800">{t("live_location_title")}</p>
+            </div>
+
+            <span
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                today.isLiveActive && today.currentLocationStatus === "IN_OFFICE"
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : today.currentLocationStatus === "OUT_OF_OFFICE"
+                  ? "bg-rose-50 text-rose-700 border border-rose-200 animate-pulse"
+                  : "bg-amber-50 text-amber-700 border border-amber-200"
+              }`}
+            >
+              {today.isLiveActive && today.currentLocationStatus === "IN_OFFICE"
+                ? t("live_location_active")
+                : today.currentLocationStatus === "OUT_OF_OFFICE"
+                ? t("live_location_out")
+                : t("live_location_needed")}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-50">
+            <span>
+              {t("away_time")}: <b>{today.awayMinutes ?? 0} {t("minutes")}</b>
+            </span>
+            {(!today.isLiveActive || today.currentLocationStatus === "OUT_OF_OFFICE" || today.currentLocationStatus === "STOPPED") && (
+              <button
+                type="button"
+                onClick={() => {
+                  const tgWebApp = (window as any).Telegram?.WebApp;
+                  const botUsername = (tgWebApp?.initDataUnsafe?.bot?.username || "in_office_bot").replace(/^@/, "");
+                  openTelegramLink(`https://t.me/${botUsername}`);
+                }}
+                className="text-[11px] text-blue-600 font-semibold hover:underline flex items-center gap-1"
+              >
+                <span>{t("send_live_location_btn")}</span>
+                <span>→</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div>
         <h2 className="text-sm font-semibold text-gray-500 mb-2">{t("this_month")}</h2>

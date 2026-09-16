@@ -108,6 +108,12 @@ export interface AttendanceDay {
   status: "ON_TIME" | "LATE" | "EARLY_LEAVE" | "ABSENT" | "ON_LEAVE";
   lateMinutes: number;
   workedMinutes: number;
+  inOfficeMinutes?: number;
+  awayMinutes?: number;
+  isLiveActive?: boolean;
+  currentLocationStatus?: string | null;
+  lastLocationAt?: string | null;
+  selfieUrl?: string | null;
 }
 
 export interface ApprovedLeaveToday {
@@ -197,6 +203,25 @@ export interface TodayAttendanceRecord {
   checkOutTime: string | null;
   lateMinutes: number;
   selfieUrl: string | null;
+  attendanceId?: string | null;
+  inOfficeMinutes?: number;
+  awayMinutes?: number;
+  isLiveActive?: boolean;
+  currentLocationStatus?: string | null;
+  lastLocationAt?: string | null;
+}
+
+export interface AttendanceMovement {
+  id: string;
+  eventType: "EXIT" | "RETURN" | "STOPPED";
+  recordedAt: string;
+  distanceMeters?: number | null;
+  durationMinutes?: number | null;
+}
+
+export async function getAttendanceMovements(attendanceId: string) {
+  const { data } = await apiClient.get<AttendanceMovement[]>(`/admin/attendances/${attendanceId}/movements`);
+  return data;
 }
 
 export interface DashboardTodayData {
@@ -389,3 +414,4 @@ export async function reviewLeaveRequest(
   });
   return data;
 }
+

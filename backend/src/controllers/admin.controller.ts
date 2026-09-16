@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { prisma } from "../config/prisma";
 import { generateMonthlyExcelReport } from "../services/excel.service";
 import { getTodayDateUz } from "../utils/timezone";
+import { getAttendanceMovements } from "../services/liveLocation.service";
 
 /** Telegram Bot orqali xodimga DM yuborish */
 async function sendTelegramMessage(telegramId: string, text: string): Promise<void> {
@@ -99,6 +100,12 @@ export async function dashboardToday(req: Request, res: Response) {
       checkOutTime,
       lateMinutes,
       selfieUrl,
+      attendanceId: att?.id ? att.id.toString() : null,
+      inOfficeMinutes: att?.inOfficeMinutes ?? 0,
+      awayMinutes: att?.awayMinutes ?? 0,
+      isLiveActive: att?.isLiveActive ?? false,
+      currentLocationStatus: att?.currentLocationStatus ?? "UNKNOWN",
+      lastLocationAt: att?.lastLocationAt ?? null,
     };
   });
 
@@ -671,4 +678,15 @@ export async function reviewLeaveRequest(req: Request, res: Response) {
     status: leaveRequest.status,
     rejectionReason: leaveRequest.rejectionReason,
   });
+}
+
+/** GET /api/v1/admin/attendances/:attendanceId/movements */
+export async function getAttendanceMovementsHandler(req: Request, res: Response) {
+  const { attendanceId } = req.params;
+  try {
+    const movements = await getAttendanceMovements(BigInt(attendanceId));
+    return res.status(200).json(movements);
+  } catch (err) {
+    return res.status(500).json({ message: "Harakatlar tarixini olishda xatolik" });
+  }
 }

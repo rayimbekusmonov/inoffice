@@ -9,6 +9,7 @@ import attendanceRoutes from "./routes/attendance.routes";
 import adminRoutes from "./routes/admin.routes";
 import internalRoutes from "./routes/internal.routes";
 import userRoutes from "./routes/user.routes";
+import telegramRoutes from "./routes/telegram.routes";
 
 export const app = express();
 
@@ -58,6 +59,7 @@ app.use("/api/v1/attendance", attendanceRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/internal", internalRoutes);
 app.use("/api/v1/user", userRoutes);
+app.use("/api/v1/telegram", telegramRoutes);
 
 // 404
 app.use((req, res) => {

@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import {
   getDashboardToday,
   downloadExcel,
+  getAttendanceMovements,
   DashboardTodayData,
+  TodayAttendanceRecord,
+  AttendanceMovement,
 } from "../api/endpoints";
 import {
   IconDashboard,
@@ -13,6 +16,8 @@ import {
   IconMapPin,
   IconUser,
   IconFileSpreadsheet,
+  IconClose,
+  IconClock,
 } from "../components/Icons";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useAdminMode } from "../context/AdminModeContext";
@@ -37,6 +42,11 @@ export default function AdminDashboard() {
 
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  // Harakatlar modali
+  const [selectedRecordForMovements, setSelectedRecordForMovements] = useState<TodayAttendanceRecord | null>(null);
+  const [movements, setMovements] = useState<AttendanceMovement[]>([]);
+  const [loadingMovements, setLoadingMovements] = useState(false);
 
   const months = language === "ru" ? MONTHS_RU : MONTHS_UZ;
 
@@ -120,6 +130,33 @@ export default function AdminDashboard() {
       minute: "2-digit",
       timeZone: "Asia/Tashkent",
     });
+  }
+
+  function formatDuration(mins?: number) {
+    if (mins === undefined || mins === null || mins <= 0) return "0 " + t("minutes");
+    const hours = Math.floor(mins / 60);
+    const remainingMins = mins % 60;
+    if (hours > 0 && remainingMins > 0) {
+      return `${hours} ${language === "ru" ? "ч" : "soat"} ${remainingMins} ${t("minutes")}`;
+    }
+    if (hours > 0) {
+      return `${hours} ${language === "ru" ? "ч" : "soat"}`;
+    }
+    return `${remainingMins} ${t("minutes")}`;
+  }
+
+  async function handleOpenMovements(r: TodayAttendanceRecord) {
+    if (!r.attendanceId) return;
+    setSelectedRecordForMovements(r);
+    setLoadingMovements(true);
+    try {
+      const movementsData = await getAttendanceMovements(r.attendanceId);
+      setMovements(movementsData);
+    } catch {
+      setMovements([]);
+    } finally {
+      setLoadingMovements(false);
+    }
   }
 
   return (
@@ -321,6 +358,70 @@ export default function AdminDashboard() {
                       <IconMapPin className="w-3 h-3 text-gray-400 shrink-0" />
                       <span>{r.branchName}</span>
                     </p>
+
+                    {/* Jonli lokatsiya status tugmasi */}
+                    {r.checkInTime && (
+                      <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                        {r.isLiveActive ? (
+                          r.currentLocationStatus === "AWAY" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenMovements(r)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors shadow-2xs animate-pulse cursor-pointer"
+                              title={t("movements_history")}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              <span>{language === "ru" ? "Вне офиса" : "Ofisda emas"}</span>
+                              {typeof r.awayMinutes === "number" && r.awayMinutes > 0 && (
+                                <span className="text-rose-800 font-bold">({r.awayMinutes}m)</span>
+                              )}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenMovements(r)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors shadow-2xs cursor-pointer"
+                              title={t("movements_history")}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span>{language === "ru" ? "В офисе" : "Ofisda"}</span>
+                              {typeof r.awayMinutes === "number" && r.awayMinutes > 0 && (
+                                <span className="text-amber-600">({r.awayMinutes}m {language === "ru" ? "вне" : "tashq."})</span>
+                              )}
+                            </button>
+                          )
+                        ) : r.checkOutTime ? (
+                          r.attendanceId ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenMovements(r)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors shadow-2xs cursor-pointer"
+                              title={t("movements_history")}
+                            >
+                              <IconClock className="w-2.5 h-2.5 text-gray-400" />
+                              <span>{t("movements_history")}</span>
+                              {typeof r.awayMinutes === "number" && r.awayMinutes > 0 && (
+                                <span className="text-amber-600 font-medium">({r.awayMinutes}m {language === "ru" ? "вне" : "tashq."})</span>
+                              )}
+                            </button>
+                          ) : null
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => r.attendanceId && handleOpenMovements(r)}
+                            disabled={!r.attendanceId}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-500 border border-gray-200 hover:bg-gray-200 transition-colors cursor-pointer"
+                            title={t("movements_history")}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                            <span>{language === "ru" ? "Геопозиция отключена" : "Lokatsiya kutilmoqda"}</span>
+                            {typeof r.awayMinutes === "number" && r.awayMinutes > 0 && (
+                              <span className="text-amber-600">({r.awayMinutes}m)</span>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -428,6 +529,131 @@ export default function AdminDashboard() {
           )}
         </button>
       </div>
+
+      {/* Harakatlar tarixi modali */}
+      {selectedRecordForMovements && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
+              <div>
+                <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                  <span>{t("movements_history")}</span>
+                  {selectedRecordForMovements.isLiveActive && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Live
+                    </span>
+                  )}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {selectedRecordForMovements.fullName} • {selectedRecordForMovements.branchName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedRecordForMovements(null)}
+                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <IconClose className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Summary stats */}
+            <div className="p-4 bg-blue-50/40 border-b border-blue-100/50 grid grid-cols-2 gap-3 text-center">
+              <div className="bg-white rounded-2xl p-3 border border-blue-100 shadow-2xs">
+                <p className="text-[11px] text-gray-500">{t("in_office_time")}</p>
+                <p className="text-base font-bold text-emerald-600 mt-0.5">
+                  {formatDuration(selectedRecordForMovements.inOfficeMinutes)}
+                </p>
+              </div>
+              <div className="bg-white rounded-2xl p-3 border border-blue-100 shadow-2xs">
+                <p className="text-[11px] text-gray-500">{t("away_time")}</p>
+                <p className="text-base font-bold text-rose-600 mt-0.5">
+                  {formatDuration(selectedRecordForMovements.awayMinutes)}
+                </p>
+              </div>
+            </div>
+
+            {/* Movements timeline */}
+            <div className="p-4 overflow-y-auto flex-1">
+              {loadingMovements ? (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  <span className="inline-block w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-2" />
+                  <p>{t("loading")}</p>
+                </div>
+              ) : movements.length === 0 ? (
+                <div className="py-8 text-center">
+                  <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-2">
+                    <IconMapPin className="w-5 h-5" />
+                  </div>
+                  <p className="text-xs font-semibold text-gray-700">{t("no_movements")}</p>
+                  <p className="text-[11px] text-gray-400 mt-1 max-w-xs mx-auto">
+                    {language === "ru"
+                      ? "Сотрудник находился на территории офиса весь рабочий день"
+                      : "Xodim ish vaqtida doimiy ofis hududida bo'lgan"}
+                  </p>
+                </div>
+              ) : (
+                <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">
+                  {movements.map((m) => (
+                    <div key={m.id} className="relative flex items-start justify-between gap-3 text-xs">
+                      {/* Bullet */}
+                      <div
+                        className={`absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${
+                          m.eventType === "EXIT"
+                            ? "bg-rose-500"
+                            : m.eventType === "RETURN"
+                            ? "bg-emerald-500"
+                            : "bg-gray-400"
+                        }`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      </div>
+
+                      <div>
+                        <p className="font-bold text-gray-800">
+                          {m.eventType === "EXIT" && (
+                            <span className="text-rose-600">{t("movement_exit")}</span>
+                          )}
+                          {m.eventType === "RETURN" && (
+                            <span className="text-emerald-600">{t("movement_return")}</span>
+                          )}
+                          {m.eventType === "STOPPED" && (
+                            <span className="text-gray-600">{t("movement_stopped")}</span>
+                          )}
+                        </p>
+                        {m.distanceMeters && m.distanceMeters > 0 ? (
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            ~{Math.round(m.distanceMeters)} {language === "ru" ? "м от офиса" : "m uzoqlikda"}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
+                          {formatTime(m.recordedAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 border-t border-gray-100 bg-gray-50/50 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedRecordForMovements(null)}
+                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                {t("close")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

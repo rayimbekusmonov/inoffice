@@ -38,7 +38,9 @@ export async function generateMonthlyExcelReport(
     { header: "Ketgan vaqti", key: "checkOut", width: 18 },
     { header: "Status", key: "status", width: 14 },
     { header: "Kechikish (daq)", key: "lateMinutes", width: 16 },
-    { header: "Ishlangan (daq)", key: "workedMinutes", width: 16 },
+    { header: "Jami ish vaqti (daq)", key: "workedMinutes", width: 18 },
+    { header: "Ofisda bo'lgan (daq)", key: "inOfficeMinutes", width: 18 },
+    { header: "Tashqarida bo'lgan (daq)", key: "awayMinutes", width: 20 },
   ];
   sheet.getRow(1).font = { bold: true };
 
@@ -54,6 +56,8 @@ export async function generateMonthlyExcelReport(
         status: a.status,
         lateMinutes: a.lateMinutes,
         workedMinutes: a.workedMinutes,
+        inOfficeMinutes: a.inOfficeMinutes,
+        awayMinutes: a.awayMinutes,
       });
     }
   }
@@ -64,7 +68,9 @@ export async function generateMonthlyExcelReport(
     { header: "Xodim", key: "fullName", width: 25 },
     { header: "Filial", key: "branch", width: 20 },
     { header: "Jami kechikish (daq)", key: "totalLate", width: 20 },
-    { header: "Jami ishlangan (soat)", key: "totalHours", width: 20 },
+    { header: "Jami ish vaqti (soat)", key: "totalHours", width: 20 },
+    { header: "Ofisda bo'lgan (soat)", key: "inOfficeHours", width: 20 },
+    { header: "Tashqarida bo'lgan (soat)", key: "awayHours", width: 22 },
     { header: "Kelmagan kunlar", key: "absentDays", width: 18 },
   ];
   summarySheet.getRow(1).font = { bold: true };
@@ -72,12 +78,16 @@ export async function generateMonthlyExcelReport(
   for (const user of users) {
     const totalLate = user.attendances.reduce((s, a) => s + a.lateMinutes, 0);
     const totalMinutes = user.attendances.reduce((s, a) => s + a.workedMinutes, 0);
+    const totalInOffice = user.attendances.reduce((s, a) => s + a.inOfficeMinutes, 0);
+    const totalAway = user.attendances.reduce((s, a) => s + a.awayMinutes, 0);
     const absentDays = user.attendances.filter((a) => a.status === "ABSENT").length;
     summarySheet.addRow({
       fullName: user.fullName,
       branch: user.branch?.name ?? "-",
       totalLate,
       totalHours: Math.round((totalMinutes / 60) * 10) / 10,
+      inOfficeHours: Math.round((totalInOffice / 60) * 10) / 10,
+      awayHours: Math.round((totalAway / 60) * 10) / 10,
       absentDays,
     });
   }

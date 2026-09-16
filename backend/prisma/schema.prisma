@@ -61,6 +61,7 @@ model User {
   attendances        Attendance[]     @relation("UserAttendances")
   leaveRequests      LeaveRequest[]   @relation("UserLeaveRequests")
   reviewedLeaves     LeaveRequest[]   @relation("ReviewerLeaves")
+  movements          AttendanceMovement[] @relation("UserMovements")
 
   @@map("users")
 }
@@ -78,27 +79,57 @@ enum AttendanceStatus {
 // Davomat yozuvlari (Attendances)
 // ------------------------------------------------------------
 model Attendance {
-  id              BigInt            @id @default(autoincrement())
-  userId          BigInt            @map("user_id")
-  user            User              @relation("UserAttendances", fields: [userId], references: [id], onDelete: Cascade)
-  branchId        BigInt?           @map("branch_id")
-  branch          Branch?           @relation(fields: [branchId], references: [id])
+  id                     BigInt            @id @default(autoincrement())
+  userId                 BigInt            @map("user_id")
+  user                   User              @relation("UserAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  branchId               BigInt?           @map("branch_id")
+  branch                 Branch?           @relation(fields: [branchId], references: [id])
 
-  attendanceDate  DateTime          @map("attendance_date") @db.Date
-  checkInTime     DateTime?         @map("check_in_time") @db.Timestamptz
-  checkOutTime    DateTime?         @map("check_out_time") @db.Timestamptz
-  checkInLat      Decimal?          @map("check_in_lat") @db.Decimal(10, 8)
-  checkInLong     Decimal?          @map("check_in_long") @db.Decimal(11, 8)
-  selfieUrl       String?           @map("selfie_url") @db.VarChar(500)
+  attendanceDate         DateTime          @map("attendance_date") @db.Date
+  checkInTime            DateTime?         @map("check_in_time") @db.Timestamptz
+  checkOutTime           DateTime?         @map("check_out_time") @db.Timestamptz
+  checkInLat             Decimal?          @map("check_in_lat") @db.Decimal(10, 8)
+  checkInLong            Decimal?          @map("check_in_long") @db.Decimal(11, 8)
+  selfieUrl              String?           @map("selfie_url") @db.VarChar(500)
 
-  status          AttendanceStatus  @default(ABSENT)
-  lateMinutes     Int               @default(0) @map("late_minutes")
-  workedMinutes   Int               @default(0) @map("worked_minutes")
+  status                 AttendanceStatus  @default(ABSENT)
+  lateMinutes            Int               @default(0) @map("late_minutes")
+  workedMinutes          Int               @default(0) @map("worked_minutes")
 
-  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  inOfficeMinutes        Int               @default(0) @map("in_office_minutes")
+  awayMinutes            Int               @default(0) @map("away_minutes")
+  isLiveActive           Boolean           @default(false) @map("is_live_active")
+  currentLocationStatus  String?           @default("UNKNOWN") @map("current_location_status")
+  lastLocationAt         DateTime?         @map("last_location_at") @db.Timestamptz
+
+  movements              AttendanceMovement[]
+
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz
 
   @@unique([userId, attendanceDate], name: "uq_user_attendance_date")
   @@map("attendances")
+}
+
+// ------------------------------------------------------------
+// Xodimning ofisdan chiqish va qaytish harakatlari (Movements)
+// ------------------------------------------------------------
+model AttendanceMovement {
+  id              BigInt     @id @default(autoincrement())
+  attendanceId    BigInt     @map("attendance_id")
+  attendance      Attendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  userId          BigInt     @map("user_id")
+  user            User       @relation("UserMovements", fields: [userId], references: [id], onDelete: Cascade)
+
+  eventType       String     @map("event_type") // 'EXIT', 'RETURN', 'STOPPED'
+  recordedAt      DateTime   @default(now()) @map("recorded_at") @db.Timestamptz
+  latitude        Decimal?   @db.Decimal(10, 8)
+  longitude       Decimal?   @db.Decimal(11, 8)
+  distanceMeters  Int?       @map("distance_meters")
+  durationMinutes Int?       @map("duration_minutes")
+
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("attendance_movements")
 }
 
 // Ruxsat so'rovi turi va statusi
