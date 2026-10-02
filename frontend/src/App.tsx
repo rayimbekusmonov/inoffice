@@ -81,10 +81,12 @@ export default function App() {
         setUser(user);
         localStorage.setItem("user", JSON.stringify(user));
       } catch (err: any) {
-        setError(
+        console.error("Login error:", err);
+        const errMsg =
           err?.response?.data?.message ||
-            "Tizimga kirishda xatolik. Iltimos, Telegram orqali qayta oching."
-        );
+          err?.message ||
+          "Tizimga kirishda xatolik. Iltimos, Telegram orqali qayta oching.";
+        setError(errMsg);
       } finally {
         setLoading(false);
       }

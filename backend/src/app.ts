@@ -26,16 +26,24 @@ app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
 // FRONTEND_ORIGIN .env da vergul bilan bir nechta manzil bo'lishi mumkin
-// (masalan: "https://app.example.com,https://admin.example.com")
-const allowedOrigins = env.frontendOrigin.split(",").map((o) => o.trim());
+const allowedOrigins = env.frontendOrigin
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""));
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS: ruxsat etilmagan manzil - ${origin}`));
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/$/, "");
+      if (
+        allowedOrigins.includes(cleanOrigin) ||
+        cleanOrigin.endsWith(".vercel.app") ||
+        cleanOrigin.includes("localhost")
+      ) {
+        return callback(null, true);
       }
+      console.warn(`[CORS] Bloklandi: ${origin}. Ruxsat etilganlar:`, allowedOrigins);
+      return callback(null, false);
     },
     credentials: true,
   })
