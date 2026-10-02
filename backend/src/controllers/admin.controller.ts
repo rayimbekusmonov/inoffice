@@ -690,3 +690,91 @@ export async function getAttendanceMovementsHandler(req: Request, res: Response)
     return res.status(500).json({ message: "Harakatlar tarixini olishda xatolik" });
   }
 }
+
+/** GET /api/v1/admin/reports/monthly-stats?month=&year= */
+export async function getMonthlyStats(req: Request, res: Response) {
+  const month = parseInt((req.query.month as string) || String(new Date().getMonth() + 1), 10);
+  const year = parseInt((req.query.year as string) || String(new Date().getFullYear()), 10);
+
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+
+  const employees = await prisma.user.findMany({
+    where: { isActive: true, role: "EMPLOYEE" },
+    include: {
+      branch: true,
+      attendances: {
+        where: { attendanceDate: { gte: start, lt: end } },
+        orderBy: { attendanceDate: "asc" },
+      },
+    },
+    orderBy: { fullName: "asc" },
+  });
+
+  const employeeSummaries = employees.map((emp) => {
+    let presentDays = 0;
+    let lateDays = 0;
+    let absentDays = 0;
+    let onLeaveDays = 0;
+    let totalLateMinutes = 0;
+    let totalWorkedMinutes = 0;
+    let totalInOfficeMinutes = 0;
+    let totalAwayMinutes = 0;
+
+    const days = emp.attendances.map((a) => {
+      if (a.status === "ON_TIME") {
+        presentDays++;
+      } else if (a.status === "LATE") {
+        presentDays++;
+        lateDays++;
+        totalLateMinutes += a.lateMinutes || 0;
+      } else if (a.status === "ABSENT") {
+        absentDays++;
+      } else if (a.status === "ON_LEAVE") {
+        onLeaveDays++;
+      }
+
+      totalWorkedMinutes += a.workedMinutes || 0;
+      totalInOfficeMinutes += a.inOfficeMinutes || 0;
+      totalAwayMinutes += a.awayMinutes || 0;
+
+      return {
+        date: a.attendanceDate.toISOString().slice(0, 10),
+        status: a.status,
+        checkInTime: a.checkInTime ? a.checkInTime.toISOString() : null,
+        checkOutTime: a.checkOutTime ? a.checkOutTime.toISOString() : null,
+        lateMinutes: a.lateMinutes || 0,
+        workedMinutes: a.workedMinutes || 0,
+        inOfficeMinutes: a.inOfficeMinutes || 0,
+        awayMinutes: a.awayMinutes || 0,
+      };
+    });
+
+    const recordedCount = emp.attendances.length;
+    const score = recordedCount > 0 ? Math.round((presentDays / recordedCount) * 100) : 100;
+
+    return {
+      userId: emp.id.toString(),
+      fullName: emp.fullName,
+      nickname: emp.nickname,
+      branchName: emp.branch?.name || "-",
+      presentDays,
+      lateDays,
+      absentDays,
+      onLeaveDays,
+      totalLateMinutes,
+      totalWorkedMinutes,
+      totalInOfficeMinutes,
+      totalAwayMinutes,
+      score,
+      days,
+    };
+  });
+
+  return res.status(200).json({
+    month,
+    year,
+    employees: employeeSummaries,
+  });
+}
+

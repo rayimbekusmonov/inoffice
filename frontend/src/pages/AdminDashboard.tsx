@@ -4,9 +4,12 @@ import {
   getDashboardToday,
   downloadExcel,
   getAttendanceMovements,
+  getMonthlyStats,
   DashboardTodayData,
   TodayAttendanceRecord,
   AttendanceMovement,
+  MonthlyStatsResponse,
+  MonthlyEmployeeSummary,
 } from "../api/endpoints";
 import {
   IconDashboard,
@@ -57,6 +60,9 @@ export default function AdminDashboard() {
     `davomat_${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, "0")}`
   );
 
+  const [monthlyStats, setMonthlyStats] = useState<MonthlyStatsResponse | null>(null);
+  const [loadingMonthlyStats, setLoadingMonthlyStats] = useState(false);
+
   async function loadData() {
     setLoading(true);
     try {
@@ -69,17 +75,32 @@ export default function AdminDashboard() {
     }
   }
 
+  async function loadMonthlyStats(m: number, y: number) {
+    setLoadingMonthlyStats(true);
+    try {
+      const res = await getMonthlyStats(m, y);
+      setMonthlyStats(res);
+    } catch {
+      // ignore
+    } finally {
+      setLoadingMonthlyStats(false);
+    }
+  }
+
   useEffect(() => {
     loadData();
+    loadMonthlyStats(selectedMonth, selectedYear);
   }, []);
 
   function handleMonthChange(month: number) {
     setSelectedMonth(month);
     setFileName(`davomat_${selectedYear}_${String(month).padStart(2, "0")}`);
+    loadMonthlyStats(month, selectedYear);
   }
   function handleYearChange(year: number) {
     setSelectedYear(year);
     setFileName(`davomat_${year}_${String(selectedMonth).padStart(2, "0")}`);
+    loadMonthlyStats(selectedMonth, year);
   }
 
   async function handleExcelDownload() {
@@ -471,63 +492,251 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Excel hisoboti */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 space-y-3 shadow-sm">
-        <div className="flex items-center gap-2">
-          <IconFileSpreadsheet className="w-4 h-4 text-emerald-600" />
-          <p className="text-sm font-semibold text-gray-800">{t("excel_report")}</p>
+      {/* Oylik Faoliyat Tahlili va Tabel (Monthly Performance Hub) */}
+      <div className="bg-white rounded-3xl p-5 border border-gray-100/90 shadow-sm space-y-4">
+        {/* Header & Month/Year Picker */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+              <IconFileSpreadsheet className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-gray-800">
+                {language === "ru" ? "Ежемесячный отчёт и статистика" : "Oylik Faoliyat va Tabel Tahlili"}
+              </h2>
+              <p className="text-[11px] text-gray-400">
+                {months[selectedMonth - 1]} {selectedYear}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedMonth}
+              onChange={(e) => handleMonthChange(Number(e.target.value))}
+              className="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-semibold text-gray-700 outline-none focus:border-emerald-500 transition-colors cursor-pointer"
+            >
+              {months.map((m, i) => (
+                <option key={i + 1} value={i + 1}>{m}</option>
+              ))}
+            </select>
+            <select
+              value={selectedYear}
+              onChange={(e) => handleYearChange(Number(e.target.value))}
+              className="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs bg-gray-50/70 font-semibold text-gray-700 outline-none focus:border-emerald-500 transition-colors cursor-pointer"
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="flex gap-2">
-          <select
-            value={selectedMonth}
-            onChange={(e) => handleMonthChange(Number(e.target.value))}
-            className="flex-1 border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
-          >
-            {months.map((m, i) => (
-              <option key={i + 1} value={i + 1}>{m}</option>
-            ))}
-          </select>
-          <select
-            value={selectedYear}
-            onChange={(e) => handleYearChange(Number(e.target.value))}
-            className="w-24 border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-blue-500"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </div>
+        {/* Xodimning Oylik Faoliyati Ko'rsatkichi (Executive Card) */}
+        {loadingMonthlyStats ? (
+          <div className="py-10 text-center text-xs text-gray-400">
+            <span className="inline-block w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mb-2" />
+            <p>{language === "ru" ? "Загрузка аналитики месяца..." : "Oylik statistika tahlil qilinmoqda..."}</p>
+          </div>
+        ) : monthlyStats?.employees && monthlyStats.employees.length > 0 ? (
+          <div className="space-y-4">
+            {monthlyStats.employees.map((emp) => {
+              const inOfficeRatio =
+                emp.totalWorkedMinutes > 0
+                  ? Math.round((emp.totalInOfficeMinutes / emp.totalWorkedMinutes) * 100)
+                  : 100;
+              const awayRatio = 100 - inOfficeRatio;
 
-        <div>
-          <label className="text-[11px] text-gray-400 mb-1 block">{t("file_name_label")}</label>
-          <input
-            value={fileName}
-            onChange={(e) => setFileName(e.target.value)}
-            placeholder={t("file_name_placeholder")}
-            className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-500"
-          />
-        </div>
+              return (
+                <div
+                  key={emp.userId}
+                  className="bg-gradient-to-br from-gray-50/80 via-white to-emerald-50/20 border border-gray-100 rounded-2xl p-4 space-y-3.5 shadow-2xs"
+                >
+                  {/* Xodim sarlavhasi va Intizom Indeksi */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-gray-800 text-sm">{emp.fullName}</span>
+                        {emp.nickname && (
+                          <span className="text-[11px] text-gray-400">(@{emp.nickname})</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-gray-400 mt-0.5">{emp.branchName}</p>
+                    </div>
 
-        {downloadError && (
-          <p className="text-red-500 text-xs bg-red-50 p-2 rounded-lg">{downloadError}</p>
+                    {/* Intizom ko'rsatkichi */}
+                    <div
+                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
+                        emp.score >= 90
+                          ? "bg-emerald-100/80 text-emerald-800 border border-emerald-200"
+                          : emp.score >= 70
+                          ? "bg-amber-100/80 text-amber-800 border border-amber-200"
+                          : "bg-rose-100/80 text-rose-800 border border-rose-200"
+                      }`}
+                    >
+                      <span>{emp.score}%</span>
+                      <span className="text-[10px] font-medium">
+                        {emp.score >= 90
+                          ? (language === "ru" ? "Отлично" : "A'lo")
+                          : emp.score >= 70
+                          ? (language === "ru" ? "Хорошо" : "Yaxshi")
+                          : (language === "ru" ? "Внимание" : "Past")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 4 ta Asosiy KPI blok */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div className="bg-emerald-50/60 border border-emerald-100 rounded-xl p-2.5">
+                      <p className="text-lg font-black text-emerald-700">{emp.presentDays}</p>
+                      <p className="text-[10px] font-semibold text-emerald-800/80">
+                        {language === "ru" ? "Рабочих дней" : "Ishlangan kunlar"}
+                      </p>
+                    </div>
+
+                    <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-2.5">
+                      <p className="text-lg font-black text-amber-700">{emp.lateDays}</p>
+                      <p className="text-[10px] font-semibold text-amber-800/80">
+                        {language === "ru" ? "Опозданий" : "Kechikishlar"}
+                      </p>
+                      {emp.totalLateMinutes > 0 && (
+                        <p className="text-[9px] text-amber-600 font-medium">
+                          ~{emp.totalLateMinutes} {t("minutes")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="bg-rose-50/60 border border-rose-100 rounded-xl p-2.5">
+                      <p className="text-lg font-black text-rose-700">{emp.absentDays}</p>
+                      <p className="text-[10px] font-semibold text-rose-800/80">
+                        {language === "ru" ? "Пропусков" : "Kelmagan kunlar"}
+                      </p>
+                    </div>
+
+                    <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-2.5">
+                      <p className="text-lg font-black text-purple-700">{emp.onLeaveDays}</p>
+                      <p className="text-[10px] font-semibold text-purple-800/80">
+                        {language === "ru" ? "В отпуске" : "Ruxsat/Ta'til"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Ofis vs Tashqari Vaqt Balansi */}
+                  <div className="bg-white/80 border border-gray-100 rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span className="text-gray-700 flex items-center gap-1.5">
+                        <IconClock className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{language === "ru" ? "Баланс рабочего времени" : "Ish vaqti taqsimoti"}</span>
+                      </span>
+                      <span className="text-gray-500 font-bold">
+                        {formatDuration(emp.totalWorkedMinutes)}
+                      </span>
+                    </div>
+
+                    {/* Progress strip */}
+                    <div className="w-full bg-gray-100 rounded-full h-2.5 flex overflow-hidden">
+                      <div
+                        className="bg-emerald-500 h-full transition-all duration-500"
+                        style={{ width: `${inOfficeRatio}%` }}
+                        title={`Ofisda: ${inOfficeRatio}%`}
+                      />
+                      <div
+                        className="bg-rose-400 h-full transition-all duration-500"
+                        style={{ width: `${awayRatio}%` }}
+                        title={`Tashqarida: ${awayRatio}%`}
+                      />
+                    </div>
+
+                    <div className="flex justify-between items-center text-[10px] font-medium text-gray-500 pt-0.5">
+                      <span className="flex items-center gap-1 text-emerald-700">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        {language === "ru" ? "В офисе" : "Ofis hududida"}: {formatDuration(emp.totalInOfficeMinutes)} ({inOfficeRatio}%)
+                      </span>
+                      {emp.totalAwayMinutes > 0 && (
+                        <span className="flex items-center gap-1 text-rose-700">
+                          <span className="w-2 h-2 rounded-full bg-rose-400" />
+                          {language === "ru" ? "Вне офиса" : "Tashqarida"}: {formatDuration(emp.totalAwayMinutes)} ({awayRatio}%)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Kunlik Mini-Status Lentasi (Oy bo'ylab) */}
+                  {emp.days.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        {language === "ru" ? "Хронология дней месяца" : "Oylik kunlar xronologiyasi"}
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {emp.days.map((d) => (
+                          <div
+                            key={d.date}
+                            title={`${d.date}: ${d.status}`}
+                            className={`w-5 h-5 rounded-md text-[9px] font-bold flex items-center justify-center transition-transform hover:scale-125 cursor-default ${
+                              d.status === "ON_TIME"
+                                ? "bg-emerald-500 text-white shadow-2xs"
+                                : d.status === "LATE"
+                                ? "bg-amber-500 text-white shadow-2xs"
+                                : d.status === "ON_LEAVE"
+                                ? "bg-purple-500 text-white shadow-2xs"
+                                : "bg-rose-500 text-white shadow-2xs"
+                            }`}
+                          >
+                            {parseInt(d.date.slice(-2), 10)}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-gray-400 bg-gray-50/60 rounded-2xl border border-dashed border-gray-200">
+            <p>{language === "ru" ? "Нет записей посещаемости за этот месяц" : "Ushbu oy uchun hali davomat yozuvlari mavjud emas"}</p>
+          </div>
         )}
 
-        <button
-          id="excel-download-btn"
-          onClick={handleExcelDownload}
-          disabled={downloading}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-sm"
-        >
-          {downloading ? (
-            <>
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>{t("loading")}</span>
-            </>
-          ) : (
-            <span>{t("download_report")} — {months[selectedMonth - 1]} {selectedYear} (.xlsx)</span>
+        {/* Fayl nomi & Yuklab olish tugmasi */}
+        <div className="pt-2 space-y-3">
+          <div>
+            <label className="text-[11px] text-gray-400 mb-1 block">{t("file_name_label")}</label>
+            <input
+              value={fileName}
+              onChange={(e) => setFileName(e.target.value)}
+              placeholder={t("file_name_placeholder")}
+              className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-500 bg-gray-50/50"
+            />
+          </div>
+
+          {downloadError && (
+            <p className="text-rose-500 text-xs bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+              {downloadError}
+            </p>
           )}
-        </button>
+
+          <button
+            id="excel-download-btn"
+            onClick={handleExcelDownload}
+            disabled={downloading}
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer"
+          >
+            {downloading ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>{t("loading")}</span>
+              </>
+            ) : (
+              <>
+                <IconFileSpreadsheet className="w-4 h-4" />
+                <span>
+                  {language === "ru" ? "Скачать полный табель" : "To'liq tabel hisobotini yuklab olish"} (.xlsx)
+                </span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Harakatlar tarixi modali */}

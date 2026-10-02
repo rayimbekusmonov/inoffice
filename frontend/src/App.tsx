@@ -158,7 +158,6 @@ function AppContent({ user }: { user: AuthUser }) {
       {isEffectiveEmployee ? (
         <Routes>
           <Route path="/" element={<EmployeeHome />} />
-          <Route path="/team" element={<TeamDirectory />} />
           <Route path="/leave" element={<LeaveRequestPage />} />
           <Route path="/profile" element={<UserProfile />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -185,7 +184,6 @@ function BottomNav({ role }: { role: "ADMIN" | "EMPLOYEE" }) {
 
   const employeeLinks = [
     { to: "/", label: t("nav_home"), Icon: IconHome },
-    { to: "/team", label: t("nav_team"), Icon: IconUsers },
     { to: "/leave", label: t("nav_leave"), Icon: IconLeave },
     { to: "/profile", label: t("nav_profile"), Icon: IconUser },
   ];

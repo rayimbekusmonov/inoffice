@@ -415,3 +415,45 @@ export async function reviewLeaveRequest(
   return data;
 }
 
+export interface MonthlyEmployeeDay {
+  date: string;
+  status: "ON_TIME" | "LATE" | "ABSENT" | "ON_LEAVE";
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  lateMinutes: number;
+  workedMinutes: number;
+  inOfficeMinutes: number;
+  awayMinutes: number;
+}
+
+export interface MonthlyEmployeeSummary {
+  userId: string;
+  fullName: string;
+  nickname?: string | null;
+  branchName: string;
+  presentDays: number;
+  lateDays: number;
+  absentDays: number;
+  onLeaveDays: number;
+  totalLateMinutes: number;
+  totalWorkedMinutes: number;
+  totalInOfficeMinutes: number;
+  totalAwayMinutes: number;
+  score: number;
+  days: MonthlyEmployeeDay[];
+}
+
+export interface MonthlyStatsResponse {
+  month: number;
+  year: number;
+  employees: MonthlyEmployeeSummary[];
+}
+
+export async function getMonthlyStats(month: number, year: number) {
+  const { data } = await apiClient.get<MonthlyStatsResponse>("/admin/reports/monthly-stats", {
+    params: { month, year },
+  });
+  return data;
+}
+
+

@@ -12,6 +12,7 @@ import {
   deactivateUser,
   deleteUserPermanently,
   exportExcel,
+  getMonthlyStats,
   listLeaveRequests,
   reviewLeaveRequest,
   getAttendanceMovementsHandler,
@@ -35,6 +36,7 @@ router.delete("/users/:id/permanent", deleteUserPermanently);
 router.delete("/users/:id", deactivateUser);
 
 router.get("/reports/export-excel", exportExcel);
+router.get("/reports/monthly-stats", getMonthlyStats);
 
 router.get("/leave-requests", listLeaveRequests);
 router.patch("/leave-requests/:id", reviewLeaveRequest);
