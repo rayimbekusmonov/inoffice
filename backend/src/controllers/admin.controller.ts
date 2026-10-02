@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import { generateMonthlyExcelReport } from "../services/excel.service";
 import { getTodayDateUz } from "../utils/timezone";
 import { getAttendanceMovements } from "../services/liveLocation.service";
+import { sendTelegramDocument } from "../services/telegramBot.service";
 
 /** Telegram Bot orqali xodimga DM yuborish */
 async function sendTelegramMessage(telegramId: string, text: string): Promise<void> {
@@ -605,6 +606,36 @@ export async function exportExcel(req: Request, res: Response) {
     `attachment; filename="tabel_${year}_${month}.xlsx"`
   );
   return res.status(200).send(Buffer.from(buffer));
+}
+
+/** POST /api/v1/admin/reports/send-telegram?month=&year= */
+export async function sendExcelToTelegram(req: Request, res: Response) {
+  const month = parseInt((req.query.month as string) || String(new Date().getMonth() + 1), 10);
+  const year = parseInt((req.query.year as string) || String(new Date().getFullYear()), 10);
+
+  const userId = BigInt(req.user!.userId);
+  const adminUser = await prisma.user.findUnique({ where: { id: userId } });
+
+  if (!adminUser || !adminUser.telegramId) {
+    return res.status(400).json({ message: "Adminning Telegram ID si topilmadi" });
+  }
+
+  const buffer = await generateMonthlyExcelReport(month, year);
+  const filename = `tabel_${year}_${String(month).padStart(2, "0")}.xlsx`;
+  const caption = `📊 <b>InOffice Davomat Tabeli</b>\n🗓 Muddat: <b>${month}/${year}</b>\n\nFaylni yuklab olishingiz mumkin.`;
+
+  const sent = await sendTelegramDocument(
+    adminUser.telegramId.toString(),
+    Buffer.from(buffer),
+    filename,
+    caption
+  );
+
+  if (!sent) {
+    return res.status(500).json({ message: "Telegram bot orqali yuborishda xatolik yuz berdi" });
+  }
+
+  return res.status(200).json({ message: "Tabel muvaffaqiyatli Telegram botingizga yuborildi!" });
 }
 
 /** GET /api/v1/admin/leave-requests?status=PENDING */

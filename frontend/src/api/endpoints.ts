@@ -383,6 +383,14 @@ export async function downloadExcel(month: number, year: number, customName?: st
   window.URL.revokeObjectURL(url);
 }
 
+/** Excel hisobotni to'g'ridan-to'g'ri Telegram bot orqali chatga yuborish (mobil telefonlar uchun ideal) */
+export async function sendExcelToTelegram(month: number, year: number): Promise<{ message: string }> {
+  const { data } = await apiClient.post<{ message: string }>("/admin/reports/send-telegram", null, {
+    params: { month, year },
+  });
+  return data;
+}
+
 export interface LeaveRequestAdmin {
   id: string;
   employee: string;

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   getDashboardToday,
   downloadExcel,
+  sendExcelToTelegram,
   getAttendanceMovements,
   getMonthlyStats,
   DashboardTodayData,
@@ -44,6 +45,8 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<"ALL" | "PRESENT" | "LATE" | "ABSENT" | "LEAVE">("ALL");
 
   const [downloading, setDownloading] = useState(false);
+  const [sendingToTelegram, setSendingToTelegram] = useState(false);
+  const [telegramSuccess, setTelegramSuccess] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // Harakatlar modali
@@ -106,6 +109,7 @@ export default function AdminDashboard() {
   async function handleExcelDownload() {
     setDownloading(true);
     setDownloadError(null);
+    setTelegramSuccess(null);
     try {
       const customName = fileName.trim() || `davomat_${selectedYear}_${selectedMonth}`;
       await downloadExcel(selectedMonth, selectedYear, customName);
@@ -113,6 +117,30 @@ export default function AdminDashboard() {
       setDownloadError(t("error_occurred"));
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function handleSendTelegram() {
+    setSendingToTelegram(true);
+    setTelegramSuccess(null);
+    setDownloadError(null);
+    try {
+      const res = await sendExcelToTelegram(selectedMonth, selectedYear);
+      setTelegramSuccess(
+        res.message ||
+          (language === "ru"
+            ? "Табель успешно отправлен в ваш Telegram чат!"
+            : "Tabel muvaffaqiyatli Telegram botingizga yuborildi!")
+      );
+    } catch (err: any) {
+      setDownloadError(
+        err?.response?.data?.message ||
+          (language === "ru"
+            ? "Ошибка при отправке в Telegram"
+            : "Telegram botga yuborishda xatolik yuz berdi")
+      );
+    } finally {
+      setSendingToTelegram(false);
     }
   }
 
@@ -710,28 +738,62 @@ export default function AdminDashboard() {
             />
           </div>
 
+          {telegramSuccess && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-3 rounded-2xl flex items-center gap-2">
+              <span className="text-base">✅</span>
+              <span className="font-semibold">{telegramSuccess}</span>
+            </div>
+          )}
+
           {downloadError && (
             <p className="text-rose-500 text-xs bg-rose-50 p-2.5 rounded-xl border border-rose-200">
               {downloadError}
             </p>
           )}
 
+          {/* Asosiy tugma: Telegram Bot orqali to'g'ridan-to'g'ri chatga olish */}
+          <button
+            id="telegram-export-btn"
+            onClick={handleSendTelegram}
+            disabled={sendingToTelegram}
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer"
+          >
+            {sendingToTelegram ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>{language === "ru" ? "Отправка в Telegram..." : "Telegram botga yuborilmoqda..."}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-base">✈️</span>
+                <span>
+                  {language === "ru"
+                    ? "Отправить табель в мой Telegram бот"
+                    : "Telegram botimga yuborish (.xlsx)"}
+                </span>
+              </>
+            )}
+          </button>
+
+          {/* Ikkinchi variant: Brauzer / Fayl orqali yuklab olish */}
           <button
             id="excel-download-btn"
             onClick={handleExcelDownload}
             disabled={downloading}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs hover:bg-gray-100 active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer"
           >
             {downloading ? (
               <>
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span className="w-3.5 h-3.5 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
                 <span>{t("loading")}</span>
               </>
             ) : (
               <>
-                <IconFileSpreadsheet className="w-4 h-4" />
+                <IconFileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
                 <span>
-                  {language === "ru" ? "Скачать полный табель" : "To'liq tabel hisobotini yuklab olish"} (.xlsx)
+                  {language === "ru"
+                    ? "Скачать файлом на устройство (для ПК)"
+                    : "Qurilmaga fayl qilib yuklab olish (Kompyuter uchun)"}
                 </span>
               </>
             )}

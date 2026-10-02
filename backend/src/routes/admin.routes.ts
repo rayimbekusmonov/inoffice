@@ -12,6 +12,7 @@ import {
   deactivateUser,
   deleteUserPermanently,
   exportExcel,
+  sendExcelToTelegram,
   getMonthlyStats,
   listLeaveRequests,
   reviewLeaveRequest,
@@ -36,6 +37,7 @@ router.delete("/users/:id/permanent", deleteUserPermanently);
 router.delete("/users/:id", deactivateUser);
 
 router.get("/reports/export-excel", exportExcel);
+router.post("/reports/send-telegram", sendExcelToTelegram);
 router.get("/reports/monthly-stats", getMonthlyStats);
 
 router.get("/leave-requests", listLeaveRequests);
